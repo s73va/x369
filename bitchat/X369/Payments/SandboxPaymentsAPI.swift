@@ -121,16 +121,21 @@ struct SandboxPaymentsAPI: Sendable {
         let (data, response) = try await transport(request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            struct Failure: Decodable {
-                struct Detail: Decodable { let code: String; let message: String }
-                let error: Detail
-            }
-            if let failure = try? JSONDecoder().decode(Failure.self, from: data) {
+            if let failure = try? JSONDecoder().decode(ErrorBody.self, from: data) {
                 throw SandboxAPIError(code: failure.error.code, message: failure.error.message)
             }
             throw SandboxAPIError(code: "http_\(status)", message: "The server answered with status \(status)")
         }
         return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    /// The backend's error shape: `{"error": {"code": "…", "message": "…"}}`.
+    private struct ErrorBody: Decodable {
+        struct Detail: Decodable {
+            let code: String
+            let message: String
+        }
+        let error: Detail
     }
 
     static func url(base: URL, path: String) -> URL? {
