@@ -1,0 +1,114 @@
+name: x369 iPhone simulator run
+
+# Builds x369 for the iOS Simulator (no signing), opens it on two simulated
+# iPhones, and saves screenshots. Pushes them to the e2e-screenshots branch so
+# they can be viewed without downloading artifacts.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [x369/ios-sim]
+
+permissions:
+  contents: write  # only to publish screenshots to the e2e-screenshots branch
+
+jobs:
+  two-iphones:
+    name: Two simulated iPhones
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Build for the iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project bitchat.xcodeproj \
+            -scheme "bitchat (iOS)" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            -onlyUsePackageVersionsFromResolvedFile \
+            build | tail -n 30
+          app="$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app | head -n1)"
+          echo "APP=$app" >> "$GITHUB_ENV"
+          bid="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+          echo "BUNDLE_ID=$bid" >> "$GITHUB_ENV"
+          echo "Built $app ($bid)"
+
+      - name: Create and boot two iPhones
+        run: |
+          runtime="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"]; print(r[-1]["identifier"])')"
+          device="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; d=[x["identifier"] for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("iPhone") and "Pro" not in x["name"] and "Plus" not in x["name"] and "SE" not in x["name"]]; print(d[-1])')"
+          echo "Runtime $runtime, device $device"
+          a="$(xcrun simctl create x369-phoneA "$device" "$runtime")"
+          b="$(xcrun simctl create x369-phoneB "$device" "$runtime")"
+          echo "SIM_A=$a" >> "$GITHUB_ENV"
+          echo "SIM_B=$b" >> "$GITHUB_ENV"
+          for s in "$a" "$b"; do xcrun simctl boot "$s"; done
+          for s in "$a" "$b"; do xcrun simctl bootstatus "$s" -b; done
+
+      - name: Install and open x369 on both
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          n=0
+          for s in "$SIM_A" "$SIM_B"; do
+            n=$((n+1))
+            xcrun simctl install "$s" "$APP"
+            xcrun simctl privacy "$s" grant location "$BUNDLE_ID" || true
+            xcrun simctl privacy "$s" grant microphone "$BUNDLE_ID" || true
+            xcrun simctl privacy "$s" grant photos "$BUNDLE_ID" || true
+            xcrun simctl io "$s" screenshot "$RUNNER_TEMP/shots/phone$n-01-home.png"
+            xcrun simctl launch "$s" "$BUNDLE_ID"
+          done
+          sleep 25
+          n=0
+          for s in "$SIM_A" "$SIM_B"; do
+            n=$((n+1))
+            xcrun simctl io "$s" screenshot "$RUNNER_TEMP/shots/phone$n-02-launched.png"
+          done
+          sleep 30
+          n=0
+          for s in "$SIM_A" "$SIM_B"; do
+            n=$((n+1))
+            xcrun simctl io "$s" screenshot "$RUNNER_TEMP/shots/phone$n-03-after-1-min.png"
+            xcrun simctl spawn "$s" launchctl list | grep -i x369 || echo "phone $n: x369 process not listed"
+          done
+
+      - name: Crash reports
+        if: always()
+        run: |
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i -E "x369|bitchat" || echo "No crash reports"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: x369-ios-screenshots
+          path: ${{ runner.temp }}/shots
+
+      - name: Publish screenshots to the e2e-screenshots branch
+        if: always() && github.event_name == 'push'
+        env:
+          GH_RUN: ${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          src="$RUNNER_TEMP/shots"
+          ls "$src"/*.png > /dev/null 2>&1 || exit 0
+          dir="$RUNNER_TEMP/pub"
+          rm -rf "$dir" && mkdir -p "$dir/ios-run-$GH_RUN"
+          cp "$src"/*.png "$dir/ios-run-$GH_RUN/"
+          cd "$dir"
+          git init -q -b e2e-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "iOS screenshots from run $GH_RUN"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" e2e-screenshots
