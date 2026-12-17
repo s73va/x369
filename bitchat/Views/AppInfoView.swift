@@ -755,33 +755,35 @@ struct AppInfoView: View {
 
                     Divider().opacity(0.35)
 
-                    Button {
-                        showCashuWalletSheet = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "bolt.circle.fill")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundColor(.orange)
-                                .frame(width: 24)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(String(localized: "cashu.wallet.title", defaultValue: "Pocket Wallet", comment: "Title of the built-in offline Cashu ecash wallet sheet"))
-                                    .bitchatFont(size: 13, weight: .semibold)
-                                    .foregroundColor(textColor)
-                                Text(verbatim: CashuWalletSheetView.formattedSpendableSummary(for: cashuWallet))
-                                    .bitchatFont(size: 11)
+                    if X369Features.cashuWallet {
+                        Button {
+                            showCashuWalletSheet = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "bolt.circle.fill")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundColor(.orange)
+                                    .frame(width: 24)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(String(localized: "cashu.wallet.title", defaultValue: "Pocket Wallet", comment: "Title of the built-in offline Cashu ecash wallet sheet"))
+                                        .bitchatFont(size: 13, weight: .semibold)
+                                        .foregroundColor(textColor)
+                                    Text(verbatim: CashuWalletSheetView.formattedSpendableSummary(for: cashuWallet))
+                                        .bitchatFont(size: 11)
+                                        .foregroundColor(secondaryTextColor)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .flipsForRightToLeftLayoutDirection(true)
                                     .foregroundColor(secondaryTextColor)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .flipsForRightToLeftLayoutDirection(true)
-                                .foregroundColor(secondaryTextColor)
+                            .contentShape(Rectangle())
                         }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                        .buttonStyle(.plain)
 
-                    Divider().opacity(0.35)
+                        Divider().opacity(0.35)
+                    }
 
                     Button {
                         showTriBandRadioSheet = true
