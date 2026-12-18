@@ -137,8 +137,12 @@ definitions:
           "${test_filters[@]}" \
           test
 
+  # Pinned to Xcode 26.4 (iOS 26 simulator) rather than `latest`: on
+  # Xcode 27.2 / iOS 27.2 the Liquid Glass message-list smoke tests and the
+  # voice-note playback tests fail, and upstream's GitHub macos-latest runs
+  # still use Xcode 26. Move this forward once those suites pass on iOS 27.
   environment: &environment
-    xcode: latest
+    xcode: "26.4"
 
   # SwiftPM's shared download cache, so each run doesn't re-clone every
   # package dependency (saves free-tier build minutes).
