@@ -1314,7 +1314,8 @@ struct CommandProcessorTests {
         // Verify /help also returns help text without crashing.
         if case .success(let help) = processor.process("/help") {
             #expect(help?.contains("/group") == true)
-            #expect(help?.contains("/pay") == true)
+            // x369 lists /pay only while the Cashu wallet is offered.
+            #expect(help?.contains("/pay") == X369Features.cashuWallet)
         } else {
             Issue.record("Expected /help to succeed")
         }
