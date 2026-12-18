@@ -229,4 +229,21 @@ final class SimulatedMesh: @unchecked Sendable {
             advanceTime(by: 1)
         }
     }
+
+    /// `settleUntil`, then keeps pumping for up to `realTimeGrace` seconds of
+    /// wall-clock time. Some recovery paths are armed on real dispatch
+    /// timers that scheduler rounds cannot advance: a Noise handshake
+    /// collision retries after `handshakeCollisionRecoveryDelay` (0.2 s) via
+    /// `asyncAfter`. Twenty scheduler rounds can finish well inside that
+    /// window, so a test that depends on the retry fails or passes by
+    /// runner speed alone. Scheduler time is not advanced further, so no
+    /// scheduler-driven expiry is triggered by the extra wait.
+    func settleUntil(maxRounds: Int = 20, realTimeGrace: TimeInterval, _ condition: () -> Bool) {
+        settleUntil(maxRounds: maxRounds, condition)
+        let deadline = Date().addingTimeInterval(realTimeGrace)
+        while !condition() && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.02)
+            pump()
+        }
+    }
 }
