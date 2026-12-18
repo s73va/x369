@@ -32,7 +32,7 @@ which Xcode makes in a build phase) and then runs `xtool dev`.
 | Push, push-to-talk, App Group, associated domains | yes (paid team) | no (a free Apple ID cannot sign them) |
 | Launch screen | `LaunchScreen.storyboard` | plain launch screen from `UILaunchScreen` |
 | App icon | asset catalog | `icon_1024x1024.png` |
-| Plural strings | `LocalizablePlurals.xcstrings` | not bundled; plural text falls back to English keys |
+| Plural strings | `LocalizablePlurals.xcstrings` | not bundled; a few counted labels may show their raw key |
 
 Chat over Bluetooth, Nostr and the `/wallet` sandbox wallet do not need any of
 the missing pieces.
