@@ -1,0 +1,203 @@
+# Codemagic CI: runs the Mac test steps of .github/workflows/swift-tests.yml
+# on a Codemagic Mac mini M2, because GitHub's free macOS runners keep
+# cancelling those jobs before they start. No code signing: everything builds
+# for the simulator or the host Mac.
+#
+# Two workflows share one script list:
+#  - pr-tests runs on every pull request (any target branch, so stacked PRs
+#    are covered) and runs the iOS simulator suites that PRs run on GitHub.
+#  - main-tests runs on pushes to main and runs the full simulator suite.
+#
+# Codemagic reads this file from the branch being built, so a PR branch only
+# gets a Codemagic run once it contains this file.
+#
+# Not mirrored here, to stay inside the free tier's build minutes: the
+# serial performance benchmarks and floor gate, and the Release device/macOS
+# builds. SwiftLint and the Linux push-gateway job still run on GitHub's
+# Ubuntu runners, which are not affected.
+
+definitions:
+  scripts:
+    - &note_toolchain
+      name: Toolchain
+      script: |
+        xcodebuild -version
+        swift --version
+        xcrun simctl list runtimes | grep -i ios || true
+
+    - &local_package_tests
+      name: Local package tests (BitLogger, BitFoundation, BitSecp256k1, Arti)
+      script: |
+        set -euo pipefail
+        swift test --parallel --quiet --package-path localPackages/BitLogger
+        swift test --parallel --quiet --package-path localPackages/BitFoundation
+        swift test --parallel --quiet --package-path localPackages/BitSecp256k1
+        swift test --parallel --quiet --package-path localPackages/Arti
+
+    - &worksheet_self_test
+      name: Three-phone worksheet validation (synthetic data)
+      script: swift scripts/DeviceDeliveryCheck.swift --self-test
+
+    - &script_unit_tests
+      name: Workflow and script unit tests
+      script: python3 -m unittest discover -s scripts/tests -v
+
+    - &arti_rust_tests
+      name: Arti Rust unit tests
+      script: |
+        set -euo pipefail
+        if ! command -v cargo >/dev/null 2>&1; then
+          echo "cargo not found; installing a minimal Rust toolchain"
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal
+          source "$HOME/.cargo/env"
+        fi
+        cargo fetch --manifest-path localPackages/Arti/Cargo.toml --locked
+        cargo test --manifest-path localPackages/Arti/Cargo.toml \
+          --target-dir /tmp/arti-cargo-target --locked --offline
+
+    - &build_app_tests
+      name: Build app tests (SwiftPM)
+      script: swift build --build-tests --package-path .
+
+    - &run_app_tests
+      name: Run app tests (SwiftPM, perf baselines skipped)
+      script: |
+        # Same 5-minute hang watchdog as the GitHub workflow: the suite passes
+        # in seconds when healthy, so a hang fails fast with stacks in the log.
+        export BITCHAT_SKIP_PERF_BASELINES=1
+        swift test --skip-build --parallel --quiet \
+          --skip PerformanceBaselineTests \
+          --package-path . &
+        test_pid=$!
+        (
+          sleep 300
+          if kill -0 "$test_pid" 2>/dev/null; then
+            echo "Tests still running after 5 minutes; sampling before kill"
+            for pid in $(pgrep -if 'swiftpm-testing|xctest|PackageTests' || true); do
+              echo "--- sample of pid $pid ---"
+              sample "$pid" 5 2>/dev/null || true
+            done
+            pkill -KILL -P "$test_pid" 2>/dev/null || true
+            kill -KILL "$test_pid" 2>/dev/null || true
+          fi
+        ) &
+        watchdog_pid=$!
+        wait "$test_pid" && status=0 || status=$?
+        pkill -TERM -P "$watchdog_pid" 2>/dev/null || true
+        kill "$watchdog_pid" 2>/dev/null || true
+        exit "$status"
+
+    - &ios_simulator_tests
+      name: iOS simulator tests
+      script: |
+        set -euo pipefail
+
+        destination_id=$(xcrun simctl list devices available --json | jq -r '
+          [.devices | to_entries[]
+            | select(.key | contains("iOS"))
+            | .value[]
+            | select(.isAvailable and (.name | startswith("iPhone")))]
+          | last.udid // empty')
+        if [ -z "$destination_id" ]; then
+          echo "No available iPhone simulator on this image"
+          exit 1
+        fi
+        echo "Using iPhone simulator $destination_id"
+
+        test_filters=()
+        if [ "${RUN_FULL_IOS_SUITE:-0}" = "1" ]; then
+          test_filters+=(-skip-testing:bitchatTests_iOS/PerformanceBaselineTests)
+        else
+          # Read the PR suite list from the GitHub workflow so the two never
+          # drift (scripts/tests/test_ios_pr_suite_list.py keeps that list
+          # complete).
+          suites=$(sed -n '/for suite in \\/,/; do/p' .github/workflows/swift-tests.yml \
+            | grep -oE '[A-Za-z0-9_]+Tests' | sort -u)
+          if [ -z "$suites" ]; then
+            echo "Could not read the iOS PR suite list from swift-tests.yml"
+            exit 1
+          fi
+          for suite in $suites; do
+            test_filters+=("-only-testing:bitchatTests_iOS/$suite")
+          done
+          echo "Running $(echo "$suites" | wc -l | tr -d ' ') iOS suites"
+        fi
+
+        export TEST_RUNNER_BITCHAT_SKIP_PERF_BASELINES=1
+        xcodebuild -project bitchat.xcodeproj \
+          -scheme "bitchat (iOS)" \
+          -sdk iphonesimulator \
+          -destination "platform=iOS Simulator,id=$destination_id" \
+          -enableCodeCoverage NO \
+          -parallel-testing-enabled NO \
+          CODE_SIGNING_ALLOWED=NO \
+          -onlyUsePackageVersionsFromResolvedFile \
+          -resultBundlePath "$CM_BUILD_DIR/ios-tests.xcresult" \
+          "${test_filters[@]}" \
+          test
+
+  environment: &environment
+    xcode: latest
+
+  # SwiftPM's shared download cache, so each run doesn't re-clone every
+  # package dependency (saves free-tier build minutes).
+  cache: &cache
+    cache_paths:
+      - $HOME/Library/Caches/org.swift.swiftpm
+      - $HOME/.cargo/registry
+
+workflows:
+  pr-tests:
+    name: iOS tests (pull requests)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      <<: *environment
+      vars:
+        RUN_FULL_IOS_SUITE: "0"
+    cache: *cache
+    triggering:
+      events:
+        - pull_request
+      branch_patterns:
+        - pattern: "*"
+          include: true
+          source: false
+      cancel_previous_builds: true
+    scripts:
+      - *note_toolchain
+      - *local_package_tests
+      - *worksheet_self_test
+      - *script_unit_tests
+      - *arti_rust_tests
+      - *build_app_tests
+      - *run_app_tests
+      - *ios_simulator_tests
+
+  main-tests:
+    name: iOS tests (main)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      <<: *environment
+      vars:
+        RUN_FULL_IOS_SUITE: "1"
+    cache: *cache
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+      cancel_previous_builds: false
+    scripts:
+      - *note_toolchain
+      - *local_package_tests
+      - *worksheet_self_test
+      - *script_unit_tests
+      - *arti_rust_tests
+      - *build_app_tests
+      - *run_app_tests
+      - *ios_simulator_tests

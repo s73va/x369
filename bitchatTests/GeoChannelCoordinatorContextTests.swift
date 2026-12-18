@@ -8,16 +8,16 @@
 //
 // Scope note: the location/bookmark managers are real `LocationStateManager`
 // instances backed by throwaway `UserDefaults` suites and mocked CoreLocation
-// seams. `TorManager` has no test seam (private init singleton); sampling
-// tests pin `TorManager.shared` to foreground (its default) so the
-// begin-sampling branch is deterministic.
+// seams. Tor foreground state is injected as `{ true }` rather than read
+// from `TorManager.shared`: other suites running in parallel flip that
+// singleton (app lifecycle tests background the app), which made the
+// sampling expectations here time out on fast multi-core machines.
 //
 
 import Testing
 import Combine
 import Foundation
 import CoreLocation
-import Tor
 @testable import bitchat
 
 // MARK: - Mock Context
@@ -114,7 +114,7 @@ struct GeoChannelCoordinatorContextTests {
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context
         )
         defer { withExtendedLifetime(coordinator) {} }
@@ -133,7 +133,7 @@ struct GeoChannelCoordinatorContextTests {
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context
         )
         defer { withExtendedLifetime(coordinator) {} }
@@ -147,13 +147,12 @@ struct GeoChannelCoordinatorContextTests {
 
     @Test @MainActor
     func bookmarkChanges_beginAndEndGeohashSampling() async {
-        TorManager.shared.setAppForeground(true)
         let locationManager = makeLocationManager()
         let context = MockGeoChannelContext()
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context
         )
 
@@ -178,13 +177,12 @@ struct GeoChannelCoordinatorContextTests {
 
     @Test @MainActor
     func panicWipe_endsSamplingWithoutOpeningOldBookmarksAgain() async throws {
-        TorManager.shared.setAppForeground(true)
         let locationManager = makeLocationManager()
         let context = MockGeoChannelContext()
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context
         )
         defer { withExtendedLifetime(coordinator) {} }
@@ -207,7 +205,6 @@ struct GeoChannelCoordinatorContextTests {
 
     @Test @MainActor
     func regionalSamplingStopsAtCityPrecision() async {
-        TorManager.shared.setAppForeground(true)
         let locationManager = makeLocationManager(
             authorizationStatus: .authorizedAlways,
             shouldInitializeCoreLocation: true
@@ -217,7 +214,7 @@ struct GeoChannelCoordinatorContextTests {
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context
         )
         defer { withExtendedLifetime(coordinator) {} }
@@ -248,7 +245,6 @@ struct GeoChannelCoordinatorContextTests {
 
     @Test @MainActor
     func permissionRevocationEndsCachedRegionalSampling_butBookmarksRemainEligible() async {
-        TorManager.shared.setAppForeground(true)
         let locationManager = makeLocationManager(
             authorizationStatus: .authorizedAlways,
             shouldInitializeCoreLocation: true
@@ -258,7 +254,7 @@ struct GeoChannelCoordinatorContextTests {
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context
         )
         defer { withExtendedLifetime(coordinator) {} }
@@ -299,7 +295,7 @@ struct GeoChannelCoordinatorContextTests {
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context!
         )
 
@@ -327,7 +323,7 @@ struct GeoChannelCoordinatorContextTests {
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context
         )
         _ = coordinator
@@ -339,13 +335,12 @@ struct GeoChannelCoordinatorContextTests {
 
     @Test @MainActor
     func channelSwitch_reconcilesSamplingForBookmarkedChannelWithoutLocationPermission() async {
-        TorManager.shared.setAppForeground(true)
         let locationManager = makeLocationManager(authorizationStatus: .denied)
         let context = MockGeoChannelContext()
         let coordinator = GeoChannelCoordinator(
             locationManager: locationManager,
             bookmarksStore: locationManager,
-            torManager: TorManager.shared,
+            isTorForeground: { true },
             context: context
         )
         defer { withExtendedLifetime(coordinator) {} }

@@ -32,7 +32,10 @@ extension ChatViewModel: GeoChannelContext {}
 final class GeoChannelCoordinator {
     private let locationManager: LocationChannelManager
     private let bookmarksStore: GeohashBookmarksStore
-    private let torManager: TorManager
+    /// Whether the app is in the foreground for Tor purposes. A closure (not
+    /// the `TorManager` singleton itself) so tests can pin it without sharing
+    /// mutable global state with other tests running in parallel.
+    private let isTorForeground: @MainActor () -> Bool
 
     private weak var context: (any GeoChannelContext)?
 
@@ -42,13 +45,13 @@ final class GeoChannelCoordinator {
     init(
         locationManager: LocationChannelManager? = nil,
         bookmarksStore: GeohashBookmarksStore? = nil,
-        torManager: TorManager? = nil,
+        isTorForeground: (@MainActor () -> Bool)? = nil,
         context: any GeoChannelContext
     ) {
         let resolvedLocationManager = locationManager ?? Self.defaultLocationManager()
         self.locationManager = resolvedLocationManager
         self.bookmarksStore = bookmarksStore ?? GeohashBookmarksStore.shared
-        self.torManager = torManager ?? Self.defaultTorManager()
+        self.isTorForeground = isTorForeground ?? { TorManager.shared.isForeground() }
         self.permissionState = resolvedLocationManager.permissionState
         self.context = context
 
@@ -129,7 +132,7 @@ final class GeoChannelCoordinator {
             context?.endGeohashSampling()
             return
         }
-        if torManager.isForeground() {
+        if isTorForeground() {
             context?.beginGeohashSampling(for: union)
         } else {
             context?.endGeohashSampling()
@@ -141,10 +144,5 @@ final class GeoChannelCoordinator {
     }
     private static func defaultLocationManager() -> LocationChannelManager {
         LocationChannelManager.shared
-    }
-
-    @MainActor
-    private static func defaultTorManager() -> TorManager {
-        TorManager.shared
     }
 }
