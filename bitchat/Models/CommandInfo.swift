@@ -26,6 +26,7 @@ enum CommandInfo: String, Identifiable {
     case who
     case ping
     case trace
+    case wallet
 
     var id: String { rawValue }
 
@@ -39,7 +40,7 @@ enum CommandInfo: String, Identifiable {
             return "<" + String(localized: "content.input.group_placeholder") + ">"
         case .pay:
             return "<" + String(localized: "content.input.token_placeholder") + ">"
-        case .clear, .help, .who:
+        case .clear, .help, .who, .wallet:
             return nil
         }
     }
@@ -58,6 +59,8 @@ enum CommandInfo: String, Identifiable {
         case .who:          String(localized: "content.commands.who")
         case .ping:         String(localized: "content.commands.ping")
         case .trace:        String(localized: "content.commands.trace")
+        // English-only while the wallet is a sandbox; moves into the catalog when it ships.
+        case .wallet:       "open the x369 sandbox wallet"
         }
     }
 
@@ -67,8 +70,12 @@ enum CommandInfo: String, Identifiable {
         // stranger can redeem one, so don't *suggest* /pay there (the
         // processor still allows it behind an explicit "public" confirm).
         // Payments make sense in every DM and in mesh public.
-        if !isGeoPublic {
+        // x369 hides the Cashu wallet, so it doesn't suggest /pay at all.
+        if !isGeoPublic && X369Features.cashuWallet {
             commands.append(.pay)
+        }
+        if X369Features.sandboxWallet {
+            commands.append(.wallet)
         }
         // The processor rejects groups and mesh diagnostics in geohash
         // contexts, so only suggest them where they work: mesh.

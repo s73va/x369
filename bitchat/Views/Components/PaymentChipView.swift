@@ -289,7 +289,7 @@ private struct CashuPaymentChipBody: View {
                 if isClaiming {
                     ProgressView()
                         .controlSize(.mini)
-                } else if PaymentChipView.offersClaim(hasCashuToken: bareCashuToken != nil, isOwnMessage: isOwnMessage, isAlreadyClaimed: alreadyClaimed) {
+                } else if X369Features.cashuWallet, PaymentChipView.offersClaim(hasCashuToken: bareCashuToken != nil, isOwnMessage: isOwnMessage, isAlreadyClaimed: alreadyClaimed) {
                     Text(String(localized: "cashu.chip.claim_action", defaultValue: "Claim", comment: "Short button label on a Cashu chip to claim into the built-in pocket wallet"))
                         .bitchatFont(size: 11, weight: .semibold)
                         .foregroundColor(palette.accent)
@@ -369,7 +369,9 @@ private struct CashuPaymentChipBody: View {
             redeemCashu()
             return
         }
-        guard PaymentChipView.offersClaim(hasCashuToken: true, isOwnMessage: isOwnMessage, isAlreadyClaimed: alreadyClaimed),
+        // x369 hides the built-in Cashu wallet, so chips never claim into it.
+        guard X369Features.cashuWallet,
+              PaymentChipView.offersClaim(hasCashuToken: true, isOwnMessage: isOwnMessage, isAlreadyClaimed: alreadyClaimed),
               !isClaiming else { return }
         isClaiming = true
         claimErrorText = nil

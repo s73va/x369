@@ -247,7 +247,9 @@ struct BLEPendingDeliveryTests {
         await Task.detached {
             mesh.connect(0, 1)
             mesh.announceAll()
-            mesh.settleUntil {
+            // The pre-connect initiation was sent into the void, so the
+            // handshake can need the wall-clock collision-recovery retry.
+            mesh.settleUntil(realTimeGrace: 5) {
                 sender.canDeliverSecurely(to: peer) && receiver.canDeliverSecurely(to: sender.myPeerID)
             }
         }.value

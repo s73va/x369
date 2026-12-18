@@ -1,0 +1,19 @@
+{
+  "name": "x369-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "x369 payments backend: accounts, double-entry ledger and payments API (sandbox only).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}
