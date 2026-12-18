@@ -242,6 +242,9 @@ final class CommandProcessor {
             return handleTrace(args)
         case "/pay":
             return handlePay(args)
+        case "/wallet" where X369Features.sandboxWallet:
+            NotificationCenter.default.post(name: .x369OpenSandboxWallet, object: nil)
+            return .handled
         case "/help":
             return .success(message: Self.helpText)
         default:

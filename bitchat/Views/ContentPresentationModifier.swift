@@ -21,6 +21,7 @@ struct ContentSheetState {
     var showAddFriend = false
     var showCreateGroup = false
     var showOnboarding = false
+    var showSandboxWallet = false
     var isImagePreviewPresented = false
     var mediaPickerMode: MediaPickerMode?
 }
@@ -91,6 +92,7 @@ struct ContentPresentationModifier: ViewModifier {
             isAuxiliarySheetPresented: sheets.showAddFriend
                 || sheets.showCreateGroup
                 || sheets.showPlacePeople
+                || sheets.showSandboxWallet
         )
     }
 
@@ -249,6 +251,12 @@ struct ContentPresentationModifier: ViewModifier {
                     // reads so ContentPeopleListView / PrivateMessageListView never crash.
                     .installAppEnvironment(models)
                 }
+            }
+            .sheet(isPresented: $sheets.showSandboxWallet) {
+                SandboxWalletView()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .x369OpenSandboxWallet)) { _ in
+                sheets.showSandboxWallet = true
             }
             .sheet(isPresented: $sheets.showAddFriend) {
                 AddFriendSheet { _ in

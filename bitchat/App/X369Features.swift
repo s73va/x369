@@ -12,4 +12,8 @@ enum X369Features {
     /// Off: x369 payments go through the backend ledger instead of bearer
     /// tokens. Typing `/pay` still works for now; only the entry points are hidden.
     static let cashuWallet = false
+
+    /// The x369 sandbox wallet, opened with `/wallet`. It talks to the sandbox
+    /// backend (backend/) with test money only.
+    static let sandboxWallet = true
 }
