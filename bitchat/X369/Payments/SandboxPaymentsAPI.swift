@@ -55,12 +55,6 @@ struct SandboxPaymentsAPI: Sendable {
         self.transport = transport
     }
 
-    func health() async throws -> Bool {
-        struct Health: Decodable { let status: String }
-        let health: Health = try await send("GET", "/health")
-        return health.status == "ok"
-    }
-
     func openAccount(ownerId: String, asset: SandboxAsset) async throws -> SandboxAccount {
         try await send("POST", "/v1/accounts", body: ["ownerId": ownerId, "asset": asset.code])
     }
