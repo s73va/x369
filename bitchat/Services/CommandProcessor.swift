@@ -256,7 +256,20 @@ final class CommandProcessor {
     /// suggestion panel hides once arguments are typed, and typos used to
     /// dead-end in a bare "unknown command" — this is the way out.
     static var helpText: String {
-        String(localized: "command.help.text", defaultValue: "commands:\n/msg @name [message] — start a private chat\n/who — list who's here\n/clear — clear this chat\n/hug @name — send a hug\n/slap @name — slap with a large trout\n/block @name · /unblock @name\n/group create <name> — start an encrypted group\n/group invite @name · /group remove @name — manage members (creator)\n/group leave · /group list — leave or list your groups\n/ping @name — measure round-trip time (mesh only)\n/trace @name — estimated mesh path (mesh only)\n/pay <token> — send a cashu ecash token in this chat\n/help — this list", comment: "The /help reference list; command syntax stays verbatim, only the descriptions after each dash are translated")
+        let text = String(localized: "command.help.text", defaultValue: "commands:\n/msg @name [message] — start a private chat\n/who — list who's here\n/clear — clear this chat\n/hug @name — send a hug\n/slap @name — slap with a large trout\n/block @name · /unblock @name\n/group create <name> — start an encrypted group\n/group invite @name · /group remove @name — manage members (creator)\n/group leave · /group list — leave or list your groups\n/ping @name — measure round-trip time (mesh only)\n/trace @name — estimated mesh path (mesh only)\n/pay <token> — send a cashu ecash token in this chat\n/help — this list", comment: "The /help reference list; command syntax stays verbatim, only the descriptions after each dash are translated")
+        return X369Features.cashuWallet ? text : withoutPayLine(text)
+    }
+
+    /// x369 hides the Cashu wallet, so `/help` leaves out the `/pay` line and
+    /// lists `/wallet` instead. Matching on the command keeps every locale's
+    /// translated description intact.
+    static func withoutPayLine(_ text: String) -> String {
+        var lines = text.components(separatedBy: "\n").filter { !$0.hasPrefix("/pay") }
+        if X369Features.sandboxWallet {
+            let helpIndex = lines.lastIndex(where: { $0.hasPrefix("/help") }) ?? lines.endIndex
+            lines.insert("/wallet — x369 sandbox wallet (test money)", at: helpIndex)
+        }
+        return lines.joined(separator: "\n")
     }
 
     // MARK: - Command Handlers

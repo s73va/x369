@@ -234,6 +234,22 @@ struct SandboxWalletCommandTests {
         }
         #expect(posted.value == 1)
     }
+
+    @Test func helpListsWalletInsteadOfPay() {
+        let help = CommandProcessor.helpText
+        #expect(!help.contains("/pay"))
+        #expect(help.contains("/wallet"))
+        let lines = help.components(separatedBy: "\n")
+        let walletIndex = lines.firstIndex(where: { $0.hasPrefix("/wallet") })
+        let helpIndex = lines.firstIndex(where: { $0.hasPrefix("/help") })
+        #expect(walletIndex != nil && helpIndex != nil && walletIndex! < helpIndex!)
+    }
+
+    @Test func payLineRemovalKeepsOtherLines() {
+        let text = "commands:\n/msg x\n/pay <token> — y\n/help — z"
+        #expect(CommandProcessor.withoutPayLine(text)
+            == "commands:\n/msg x\n/wallet — x369 sandbox wallet (test money)\n/help — z")
+    }
 }
 
 /// Thread-safe counter for notifications observed during a test.
