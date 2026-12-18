@@ -140,6 +140,13 @@ definitions:
   environment: &environment
     xcode: latest
 
+  # SwiftPM's shared download cache, so each run doesn't re-clone every
+  # package dependency (saves free-tier build minutes).
+  cache: &cache
+    cache_paths:
+      - $HOME/Library/Caches/org.swift.swiftpm
+      - $HOME/.cargo/registry
+
 workflows:
   pr-tests:
     name: iOS tests (pull requests)
@@ -149,6 +156,7 @@ workflows:
       <<: *environment
       vars:
         RUN_FULL_IOS_SUITE: "0"
+    cache: *cache
     triggering:
       events:
         - pull_request
@@ -175,6 +183,7 @@ workflows:
       <<: *environment
       vars:
         RUN_FULL_IOS_SUITE: "1"
+    cache: *cache
     triggering:
       events:
         - push
