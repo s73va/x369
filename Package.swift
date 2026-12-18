@@ -10,8 +10,10 @@ let package = Package(
         .macOS(.v14)
     ],
     products: [
-        .executable(
-            name: "bitchat",
+        // A library product so xtool (Windows/Linux iPhone builds, see
+        // docs/XTOOL.md) can package the app. The Xcode project does not use it.
+        .library(
+            name: "x369",
             targets: ["bitchat"]
         )
     ],
@@ -22,7 +24,7 @@ let package = Package(
         .package(path: "localPackages/BitSecp256k1")
     ],
     targets: [
-        .executableTarget(
+        .target(
             name: "bitchat",
             dependencies: [
                 .product(name: "BitSecp256k1", package: "BitSecp256k1"),

@@ -1,0 +1,16 @@
+# xtool builds and installs x369 on a real iPhone from Windows (WSL) or Linux,
+# without a Mac. Steps: docs/XTOOL.md. Run it with scripts/xtool-dev.sh, which
+# generates build/xtool/Localizations.zlib first.
+version: 1
+bundleID: com.s73va.x369
+product: x369
+infoPath: xtool/Info.plist
+iconPath: bitchat/Assets.xcassets/AppIcon.appiconset/icon_1024x1024.png
+skipLSP: true
+# Files the app reads from Bundle.main. The Xcode project bundles these itself.
+resources:
+  - build/xtool/Localizations.zlib
+  - bitchat/Resources/Globe/world_borders.geojson.zlib
+  - bitchat/Resources/Globe/world_cities.geojson.zlib
+  - bitchat/Resources/Globe/world_land.geojson.zlib
+  - relays/online_relays_gps.csv
