@@ -88,22 +88,6 @@ definitions:
         kill "$watchdog_pid" 2>/dev/null || true
         exit "$status"
 
-    - &virtual_audio_device
-      name: Virtual audio output device
-      script: |
-        # Codemagic's Macs are headless with no audio output device, so the
-        # simulator can't start AVAudioPlayer playback and the voice-note
-        # playback tests time out (CA_UISoundClient AddRunningClient failed).
-        # GitHub's macOS runners ship a virtual device; add one here too.
-        if system_profiler SPAudioDataType | grep -q "Default Output Device: Yes"; then
-          echo "An audio output device is already present"
-        else
-          brew install --cask blackhole-2ch
-          sudo killall coreaudiod || true
-          sleep 5
-        fi
-        system_profiler SPAudioDataType | grep -E "^ {8}[^ ].*:$|Default Output" || true
-
     - &ios_simulator_tests
       name: iOS simulator tests
       script: |
@@ -193,7 +177,6 @@ workflows:
       - *arti_rust_tests
       - *build_app_tests
       - *run_app_tests
-      - *virtual_audio_device
       - *ios_simulator_tests
 
   main-tests:
@@ -221,5 +204,4 @@ workflows:
       - *arti_rust_tests
       - *build_app_tests
       - *run_app_tests
-      - *virtual_audio_device
       - *ios_simulator_tests

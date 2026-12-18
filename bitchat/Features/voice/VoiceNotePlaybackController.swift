@@ -115,7 +115,7 @@ final class VoiceNotePlaybackController: NSObject, ObservableObject, AVAudioPlay
             if abs(prepared.currentTime - self.currentTime) > 1e-4 {
                 prepared.currentTime = self.currentTime
             }
-            guard prepared.play() else {
+            guard self.playbackSession.startPlayer(prepared) else {
                 SecureLogger.error("Voice note player refused to start " + self.url.lastPathComponent, category: .voice)
                 self.cancelPlaybackStart()
                 return

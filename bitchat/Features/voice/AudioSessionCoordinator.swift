@@ -222,15 +222,29 @@ final class AudioSessionCoordinator: @unchecked Sendable {
         let beforeAcquireHandoff: (@Sendable () async -> Void)?
         let beforeCallbackDelivery: (@Sendable () async -> Void)?
         let beforePlayerHandoff: (@MainActor @Sendable () async -> Void)?
+        /// Replaces `AVAudioPlayer.play()` once a voice note's player is
+        /// handed off. Session-lifecycle tests use it so they don't depend on
+        /// the host being able to output sound: on CI simulators without a
+        /// working audio server, `play()` blocks the main thread for ~90 s and
+        /// then returns false.
+        let startPlayer: (@MainActor @Sendable (AVAudioPlayer) -> Bool)?
+        /// Replaces `AVAudioPlayer.prepareToPlay()` on the preparation queue,
+        /// for the same reason: the first `prepareToPlay()` in a test process
+        /// can hang for minutes on a simulator without a working audio server.
+        let preparePlayer: (@Sendable (AVAudioPlayer) -> Bool)?
 
         init(
             beforeAcquireHandoff: (@Sendable () async -> Void)? = nil,
             beforeCallbackDelivery: (@Sendable () async -> Void)? = nil,
-            beforePlayerHandoff: (@MainActor @Sendable () async -> Void)? = nil
+            beforePlayerHandoff: (@MainActor @Sendable () async -> Void)? = nil,
+            startPlayer: (@MainActor @Sendable (AVAudioPlayer) -> Bool)? = nil,
+            preparePlayer: (@Sendable (AVAudioPlayer) -> Bool)? = nil
         ) {
             self.beforeAcquireHandoff = beforeAcquireHandoff
             self.beforeCallbackDelivery = beforeCallbackDelivery
             self.beforePlayerHandoff = beforePlayerHandoff
+            self.startPlayer = startPlayer
+            self.preparePlayer = preparePlayer
         }
     }
 
@@ -638,9 +652,11 @@ final class VoiceNotePlaybackSession {
 
             // Even with an active session, prepareToPlay can synchronously
             // contact the audio server. Never wait for it on the main thread.
+            let preparePlayer = coordinator.testingHooks.preparePlayer
             let prepared = await withCheckedContinuation { continuation in
                 Self.preparationQueue.async {
-                    continuation.resume(returning: candidate.player.prepareToPlay())
+                    let player = candidate.player
+                    continuation.resume(returning: preparePlayer?(player) ?? player.prepareToPlay())
                 }
             }
             if let beforeHandoff = coordinator.testingHooks.beforePlayerHandoff {
@@ -663,6 +679,16 @@ final class VoiceNotePlaybackSession {
             self.token = token
             onPrepared(candidate.player)
         }
+    }
+
+    /// Starts a player this session handed off. Production always calls
+    /// `play()`; tests can substitute `TestingHooks.startPlayer`.
+    func startPlayer(_ player: AVAudioPlayer) -> Bool {
+        let coordinator = coordinatorOverride ?? .shared
+        if let startPlayer = coordinator.testingHooks.startPlayer {
+            return startPlayer(player)
+        }
+        return player.play()
     }
 
     func release() {
