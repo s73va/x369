@@ -550,7 +550,7 @@ final class EphemeralDataAudioPlayer: NSObject, ObservableObject, AVAudioPlayerD
             }
             self.player = prepared
             prepared.delegate = self
-            guard prepared.play() else {
+            guard self.playbackSession.startPlayer(prepared) else {
                 SecureLogger.error("Ephemeral voice note player refused to start", category: .voice)
                 self.stop()
                 return

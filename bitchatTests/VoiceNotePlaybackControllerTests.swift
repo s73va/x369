@@ -72,6 +72,13 @@ private final class PlaybackGate {
 @Suite(.serialized)
 @MainActor
 struct VoiceNotePlaybackControllerTests {
+    /// Stands in for `AVAudioPlayer.play()` in tests that check the session
+    /// lifecycle around a started player, not sound output. On CI simulators
+    /// without a working audio server (Codemagic), the real `play()` blocks
+    /// the main thread for ~90 s and then returns false, which failed these
+    /// tests for reasons unrelated to the code under test.
+    private static let startWithoutAudioOutput: @MainActor @Sendable (AVAudioPlayer) -> Bool = { _ in true }
+
     /// A short silent PCM file `AVAudioPlayer` can open on the test host.
     private func makeTempVoiceNote(seconds: Double = 0.2) throws -> URL {
         let url = FileManager.default.temporaryDirectory
@@ -138,7 +145,10 @@ struct VoiceNotePlaybackControllerTests {
         defer { gate.open() }
         let coordinator = AudioSessionCoordinator(
             session: session,
-            testingHooks: .init(beforePlayerHandoff: { await gate.wait() })
+            testingHooks: .init(
+                beforePlayerHandoff: { await gate.wait() },
+                startPlayer: Self.startWithoutAudioOutput
+            )
         )
         let url = try makeTempVoiceNote(seconds: 30)
         defer { try? FileManager.default.removeItem(at: url) }
@@ -176,7 +186,10 @@ struct VoiceNotePlaybackControllerTests {
         defer { gate.open() }
         let coordinator = AudioSessionCoordinator(
             session: session,
-            testingHooks: .init(beforePlayerHandoff: { await gate.wait() })
+            testingHooks: .init(
+                beforePlayerHandoff: { await gate.wait() },
+                startPlayer: Self.startWithoutAudioOutput
+            )
         )
         let url = try makeTempVoiceNote(seconds: 30)
         defer { try? FileManager.default.removeItem(at: url) }
@@ -279,7 +292,10 @@ struct VoiceNotePlaybackControllerTests {
 
     @Test func deinitReleasesSessionAndStopsPlayback() async throws {
         let session = RecordingAudioSession()
-        let coordinator = AudioSessionCoordinator(session: session)
+        let coordinator = AudioSessionCoordinator(
+            session: session,
+            testingHooks: .init(startPlayer: Self.startWithoutAudioOutput)
+        )
         let url = try makeTempVoiceNote(seconds: 30)
         defer { try? FileManager.default.removeItem(at: url) }
 
@@ -332,7 +348,10 @@ struct VoiceNotePlaybackControllerTests {
 
     @Test func ephemeralDataAudioPlayerAcquiresAndReleasesSessionAcrossStopInterruptionAndDeinit() async throws {
         let session = RecordingAudioSession()
-        let coordinator = AudioSessionCoordinator(session: session)
+        let coordinator = AudioSessionCoordinator(
+            session: session,
+            testingHooks: .init(startPlayer: Self.startWithoutAudioOutput)
+        )
         let url = try makeTempVoiceNote(seconds: 30)
         defer { try? FileManager.default.removeItem(at: url) }
         let data = try Data(contentsOf: url)

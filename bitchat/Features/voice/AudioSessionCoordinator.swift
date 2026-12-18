@@ -222,15 +222,23 @@ final class AudioSessionCoordinator: @unchecked Sendable {
         let beforeAcquireHandoff: (@Sendable () async -> Void)?
         let beforeCallbackDelivery: (@Sendable () async -> Void)?
         let beforePlayerHandoff: (@MainActor @Sendable () async -> Void)?
+        /// Replaces `AVAudioPlayer.play()` once a voice note's player is
+        /// handed off. Session-lifecycle tests use it so they don't depend on
+        /// the host being able to output sound: on CI simulators without a
+        /// working audio server, `play()` blocks the main thread for ~90 s and
+        /// then returns false.
+        let startPlayer: (@MainActor @Sendable (AVAudioPlayer) -> Bool)?
 
         init(
             beforeAcquireHandoff: (@Sendable () async -> Void)? = nil,
             beforeCallbackDelivery: (@Sendable () async -> Void)? = nil,
-            beforePlayerHandoff: (@MainActor @Sendable () async -> Void)? = nil
+            beforePlayerHandoff: (@MainActor @Sendable () async -> Void)? = nil,
+            startPlayer: (@MainActor @Sendable (AVAudioPlayer) -> Bool)? = nil
         ) {
             self.beforeAcquireHandoff = beforeAcquireHandoff
             self.beforeCallbackDelivery = beforeCallbackDelivery
             self.beforePlayerHandoff = beforePlayerHandoff
+            self.startPlayer = startPlayer
         }
     }
 
@@ -663,6 +671,16 @@ final class VoiceNotePlaybackSession {
             self.token = token
             onPrepared(candidate.player)
         }
+    }
+
+    /// Starts a player this session handed off. Production always calls
+    /// `play()`; tests can substitute `TestingHooks.startPlayer`.
+    func startPlayer(_ player: AVAudioPlayer) -> Bool {
+        let coordinator = coordinatorOverride ?? .shared
+        if let startPlayer = coordinator.testingHooks.startPlayer {
+            return startPlayer(player)
+        }
+        return player.play()
     }
 
     func release() {
