@@ -88,17 +88,21 @@ definitions:
         kill "$watchdog_pid" 2>/dev/null || true
         exit "$status"
 
-    - &audio_service_restart
-      name: Restart the Mac audio service
+    - &virtual_audio_device
+      name: Virtual audio output device
       script: |
-        # On Codemagic's Mac the iPhone simulator can't start AVAudioPlayer
-        # ("CA_UISoundClient AddRunningClient failed"), so the voice-note
-        # playback tests time out. The Mac does have an output device; restart
-        # coreaudiod so the simulator connects to a fresh audio server.
-        system_profiler SPAudioDataType | grep -E "Default Output Device" || true
-        sudo killall coreaudiod || true
-        sleep 5
-        pgrep -l coreaudiod || true
+        # Codemagic's Macs are headless with no audio output device, so the
+        # simulator can't start AVAudioPlayer playback and the voice-note
+        # playback tests time out (CA_UISoundClient AddRunningClient failed).
+        # GitHub's macOS runners ship a virtual device; add one here too.
+        if system_profiler SPAudioDataType | grep -q "Default Output Device: Yes"; then
+          echo "An audio output device is already present"
+        else
+          brew install --cask blackhole-2ch
+          sudo killall coreaudiod || true
+          sleep 5
+        fi
+        system_profiler SPAudioDataType | grep -E "^ {8}[^ ].*:$|Default Output" || true
 
     - &ios_simulator_tests
       name: iOS simulator tests
@@ -116,12 +120,6 @@ definitions:
           exit 1
         fi
         echo "Using iPhone simulator $destination_id"
-
-        # Boot the simulator (after the audio restart) and wait until it is
-        # fully up, so its audio stack attaches to the running coreaudiod
-        # before any test plays sound.
-        xcrun simctl boot "$destination_id" 2>/dev/null || true
-        xcrun simctl bootstatus "$destination_id" -b
 
         test_filters=()
         if [ "${RUN_FULL_IOS_SUITE:-0}" = "1" ]; then
@@ -195,7 +193,7 @@ workflows:
       - *arti_rust_tests
       - *build_app_tests
       - *run_app_tests
-      - *audio_service_restart
+      - *virtual_audio_device
       - *ios_simulator_tests
 
   main-tests:
@@ -223,5 +221,5 @@ workflows:
       - *arti_rust_tests
       - *build_app_tests
       - *run_app_tests
-      - *audio_service_restart
+      - *virtual_audio_device
       - *ios_simulator_tests
