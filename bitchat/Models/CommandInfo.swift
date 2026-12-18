@@ -67,7 +67,8 @@ enum CommandInfo: String, Identifiable {
         // stranger can redeem one, so don't *suggest* /pay there (the
         // processor still allows it behind an explicit "public" confirm).
         // Payments make sense in every DM and in mesh public.
-        if !isGeoPublic {
+        // x369 hides the Cashu wallet, so it doesn't suggest /pay at all.
+        if !isGeoPublic && X369Features.cashuWallet {
             commands.append(.pay)
         }
         // The processor rejects groups and mesh diagnostics in geohash
