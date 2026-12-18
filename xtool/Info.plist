@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  Info.plist for xtool builds only (see xtool.yml). xtool fills in the bundle ID,
+  executable name and a plist launch screen, then merges these keys on top.
+  Differences from bitchat/Info.plist, because a free Apple ID cannot sign them:
+  no App Group, push, push-to-talk or keychain-sharing keys, and no
+  LaunchScreen.storyboard (storyboards need a Mac to compile).
+-->
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>x369</string>
+	<key>CFBundleShortVersionString</key>
+	<string>2.2.2</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bitchat</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>onion</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>x369 uses Bluetooth to create a secure mesh network for chatting and paying people nearby.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>x369 uses Bluetooth to discover and connect with other people nearby.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>x369 uses the camera to scan QR codes to verify peers or add friends, and to take photos to share in chats.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>x369 uses your location for optional location channels and nearby place labels.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>x369 uses the microphone while you record voice notes.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>x369 lets you pick images from your photo library to share with nearby peers.</string>
+	<key>NSNearbyInteractionUsageDescription</key>
+	<string>x369 uses Ultra Wideband to physically verify nearby peers.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>x369 uses your local network to reach a sandbox payments server on your computer and to transfer files with nearby peers.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_bitchat-bulk._tcp</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>chat.bitchat.refresh</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>bluetooth-central</string>
+		<string>bluetooth-peripheral</string>
+		<string>fetch</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>
