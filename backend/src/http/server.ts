@@ -4,6 +4,8 @@ import { ASSETS, LedgerError, formatAmount, parseAmount } from "../assets.ts";
 import type { Ledger } from "../ledger/ledger.ts";
 import type { Account, Entry, Transfer } from "../ledger/types.ts";
 import type { Payments } from "../payments.ts";
+import type { BlockradarEvent } from "../rails/blockradar.ts";
+import type { UsdcRail, UsdcWithdrawal } from "../rails/usdc.ts";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -16,6 +18,9 @@ const STATUS_BY_CODE: Record<string, number> = {
   already_reversed: 409,
   insufficient_funds: 422,
   body_too_large: 413,
+  rail_disabled: 404,
+  rail_error: 502,
+  rail_unavailable: 503,
 };
 
 export interface ServerOptions {
@@ -23,6 +28,8 @@ export interface ServerOptions {
   payments: Payments;
   /** Shared secret callers send as "Authorization: Bearer <key>". */
   apiKey: string;
+  /** USDC on a Blockradar testnet wallet. Without it, the USDC routes answer rail_disabled. */
+  usdc?: { rail: UsdcRail; verifySignature: (rawBody: Buffer, signature: string | undefined) => boolean };
 }
 
 /**
@@ -42,6 +49,18 @@ export function createApiServer(options: ServerOptions): Server {
         return send(res, 200, { status: "ok", environment: "sandbox" });
       }
 
+      // Blockradar signs its webhooks instead of sending our API key.
+      if (req.method === "POST" && path === "/v1/webhooks/blockradar") {
+        if (!options.usdc) throw new LedgerError("rail_disabled", "USDC is not configured");
+        const raw = await readRaw(req);
+        const signature = req.headers["x-blockradar-signature"];
+        if (!options.usdc.verifySignature(raw, typeof signature === "string" ? signature : undefined)) {
+          throw new LedgerError("unauthorized", "Bad webhook signature");
+        }
+        const result = await options.usdc.rail.handleEvent(parseObject(raw) as unknown as BlockradarEvent);
+        return send(res, 200, { received: true, result });
+      }
+
       const given = Buffer.from(req.headers.authorization ?? "");
       if (given.length !== expectedAuth.length || !timingSafeEqual(given, expectedAuth)) {
         throw new LedgerError("unauthorized", "Missing or wrong API key");
@@ -58,11 +77,14 @@ export function createApiServer(options: ServerOptions): Server {
           body.asset,
           typeof body.name === "string" ? body.name : undefined,
         );
-        return send(res, 201, await accountView(options.ledger, account));
+        if (account.asset === "USDC" && options.usdc) {
+          await options.usdc.rail.attachDepositAddress(account);
+        }
+        return send(res, 201, await accountView(options, account));
       }
       if (resource === "accounts" && req.method === "GET" && id && segments.length === 3) {
         const account = await options.ledger.getAccount(id);
-        return send(res, 200, await accountView(options.ledger, account));
+        return send(res, 200, await accountView(options, account));
       }
       if (resource === "accounts" && req.method === "GET" && id && action === "entries") {
         const account = await options.ledger.getAccount(id);
@@ -91,6 +113,23 @@ export function createApiServer(options: ServerOptions): Server {
         );
         return send(res, 201, await transferView(options.ledger, transfer));
       }
+      if (resource === "usdc" && id === "withdrawals") {
+        if (!options.usdc) throw new LedgerError("rail_disabled", "USDC is not configured");
+        const withdrawalId = action;
+        if (req.method === "POST" && !withdrawalId) {
+          const body = await readJson(req);
+          const withdrawal = await options.usdc.rail.withdraw({
+            accountId: stringField(body, "accountId"),
+            toAddress: stringField(body, "toAddress"),
+            amount: parseAmount(stringField(body, "amount"), ASSETS.USDC),
+            idempotencyKey: idempotencyKey(req),
+          });
+          return send(res, 201, withdrawalView(withdrawal));
+        }
+        if (req.method === "GET" && withdrawalId && segments.length === 4) {
+          return send(res, 200, withdrawalView(options.usdc.rail.getWithdrawal(withdrawalId)));
+        }
+      }
       if (resource === "transfers" && req.method === "GET" && id && segments.length === 3) {
         return send(res, 200, await transferView(options.ledger, await options.ledger.getTransfer(id)));
       }
@@ -111,14 +150,29 @@ export function createApiServer(options: ServerOptions): Server {
   });
 }
 
-async function accountView(ledger: Ledger, account: Account) {
+async function accountView(options: ServerOptions, account: Account) {
+  const deposit = account.asset === "USDC" ? options.usdc?.rail.depositAddress(account.id) : null;
   return {
     id: account.id,
     ownerId: account.ownerId,
     asset: account.asset,
     name: account.name,
-    balance: formatAmount(await ledger.balance(account.id), ASSETS[account.asset]),
+    balance: formatAmount(await options.ledger.balance(account.id), ASSETS[account.asset]),
+    ...(deposit ? { depositAddress: deposit.address, chain: deposit.chain } : {}),
     createdAt: account.createdAt,
+  };
+}
+
+function withdrawalView(withdrawal: UsdcWithdrawal) {
+  return {
+    id: withdrawal.id,
+    accountId: withdrawal.accountId,
+    toAddress: withdrawal.toAddress,
+    amount: withdrawal.amount,
+    asset: "USDC",
+    status: withdrawal.status,
+    hash: withdrawal.hash,
+    createdAt: withdrawal.createdAt,
   };
 }
 
@@ -168,6 +222,10 @@ function stringField(body: Record<string, unknown>, name: string): string {
 }
 
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  return parseObject(await readRaw(req));
+}
+
+async function readRaw(req: IncomingMessage): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
@@ -175,9 +233,13 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
     if (size > MAX_BODY_BYTES) throw new LedgerError("body_too_large", "Request body is too large");
     chunks.push(chunk as Buffer);
   }
+  return Buffer.concat(chunks);
+}
+
+function parseObject(raw: Buffer): Record<string, unknown> {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+    parsed = JSON.parse(raw.toString("utf8") || "{}");
   } catch {
     throw new LedgerError("invalid_request", "Body is not valid JSON");
   }
