@@ -32,12 +32,19 @@ export function isAssetCode(value: unknown): value is AssetCode {
   return typeof value === "string" && Object.hasOwn(ASSETS, value);
 }
 
-export function requireEnabledAsset(value: unknown): Asset {
+/**
+ * Returns the asset if it may be used. `alsoEnabled` switches on assets whose
+ * rail is configured at runtime (USDC when a Blockradar testnet wallet is set).
+ */
+export function requireEnabledAsset(
+  value: unknown,
+  alsoEnabled: ReadonlySet<AssetCode> = new Set(),
+): Asset {
   if (!isAssetCode(value)) {
     throw new LedgerError("unknown_asset", `Unknown asset: ${String(value)}`);
   }
   const asset = ASSETS[value];
-  if (!asset.enabled) {
+  if (!asset.enabled && !alsoEnabled.has(asset.code)) {
     throw new LedgerError("asset_disabled", `${asset.code} is not enabled yet`);
   }
   return asset;
