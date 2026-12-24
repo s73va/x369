@@ -66,7 +66,9 @@ export class BlobStore implements WalletStore {
     const found = await get(`${this.#prefix}/${id}.json`, { access: "private", useCache: false });
     if (!found?.stream) return null;
     const state = (await new Response(found.stream).json()) as WalletState;
-    return { state, version: found.blob.etag };
+    // The CDN marks the ETag weak (W/"…") when it compresses the reply, and a
+    // conditional write only matches the strong form.
+    return { state, version: found.blob.etag.replace(/^W\//, "") };
   }
 
   async save(state: WalletState, version: string | null): Promise<void> {
