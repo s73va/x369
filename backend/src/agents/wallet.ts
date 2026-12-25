@@ -53,6 +53,33 @@ interface PaymentRequest {
   status: RequestStatus;
   createdAt: string;
   decidedAt: string | null;
+  /** Set once, when paid. Payments made before receipts existed have none. */
+  receipt?: Receipt;
+}
+
+/**
+ * What was true at the moment a payment was approved. It is a copy, not a set of
+ * links to the agent and its limits, so changing those later can't rewrite it.
+ */
+export interface Receipt {
+  number: string;
+  business: string;
+  payee: string;
+  amount: string;
+  invoice: string;
+  /** The name is the owner's own label. x369 has not checked who runs the agent. */
+  agent: { id: string; name: string; reason: string };
+  approvedBy: "owner-pin";
+  limits: {
+    onePayment: string;
+    monthly: string;
+    /** Including this payment. */
+    paidThisMonth: string;
+    approvedPayees: string[];
+  };
+  askedAt: string;
+  paidAt: string;
+  transferId: string;
 }
 
 export interface WalletState {
@@ -140,7 +167,9 @@ export class Wallets {
         paidThisMonth: money(this.#paidThisMonth(state, agent.id)),
         lastSeenAt: agent.lastSeenAt,
       })),
-      requests: state.requests.map((r) => requestView(state, r)).reverse(),
+      requests: state.requests
+        .map((r) => ({ ...requestView(state, r), receipt: r.receipt ?? null }))
+        .reverse(),
     };
   }
 
@@ -217,7 +246,7 @@ export class Wallets {
       const agent = findAgent(state, request.agentId);
       const payee = this.#checkLimits(state, agent, request.payeeId, BigInt(request.amount), request.id);
       const ledger = this.#ledger(state);
-      await new Payments(ledger).pay({
+      const transfer = await new Payments(ledger).pay({
         fromAccountId: state.accountId,
         toAccountId: payee.accountId,
         amount: BigInt(request.amount),
@@ -226,7 +255,26 @@ export class Wallets {
       });
       state.ledger = ledger.snapshot();
       request.status = "paid";
-      request.decidedAt = this.#now().toISOString();
+      request.decidedAt = transfer.createdAt;
+      const issued = state.requests.filter((r) => r.receipt).length;
+      request.receipt = {
+        number: `R-${String(issued + 1).padStart(4, "0")}`,
+        business: state.name,
+        payee: payee.name,
+        amount: money(request.amount),
+        invoice: request.invoice,
+        agent: { id: agent.id, name: agent.name, reason: request.reason },
+        approvedBy: "owner-pin",
+        limits: {
+          onePayment: money(agent.paymentLimit),
+          monthly: money(agent.monthlyLimit),
+          paidThisMonth: money(this.#paidThisMonth(state, agent.id)),
+          approvedPayees: state.payees.filter((p) => agent.payeeIds.includes(p.id)).map((p) => p.name),
+        },
+        askedAt: request.createdAt,
+        paidAt: transfer.createdAt,
+        transferId: transfer.id,
+      };
     });
   }
 
@@ -523,6 +571,7 @@ function requestView(state: WalletState, request: PaymentRequest) {
     status: request.status,
     createdAt: request.createdAt,
     decidedAt: request.decidedAt,
+    receiptNumber: request.receipt?.number ?? null,
   };
 }
 

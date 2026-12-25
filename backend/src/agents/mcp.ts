@@ -57,7 +57,7 @@ function createMcpServer(wallets: Wallets, token: string, approvalUrl: string): 
     {
       title: "Check your payment requests",
       description:
-        "Lists your last 20 requests, newest first, with a status: waiting, paid, declined or cancelled.",
+        "Lists your last 20 requests, newest first, with a status: waiting, paid, declined or cancelled. A paid request has the number of the receipt the owner can open in x369.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     () => answer(async () => ({ requests: await wallets.agentRequests(token) })),

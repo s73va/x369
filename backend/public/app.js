@@ -50,12 +50,12 @@ const pounds = (amount) => {
   const [whole, pence] = amount.split('.');
   return `£${whole.replace(/\B(?=(\d{3})+$)/g, ',')}.${pence}`;
 };
-const when = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 // ---- Dialogs ---------------------------------------------------------------
 
 function openDialog(title, ...content) {
-  dialog.replaceChildren(el('div', { class: 'stack' }, el('h2', { id: 'dialog-title' }, title), ...content));
+  dialog.replaceChildren(el('div', { class: 'stack' }, el('h2', { id: 'dialog-title', tabIndex: -1 }, title), ...content));
   if (!dialog.open) dialog.showModal();
 }
 const closeButton = (label = 'Cancel') => el('button', { type: 'button', onclick: () => dialog.close() }, label);
@@ -203,6 +203,48 @@ function requestCard(request) {
   );
 }
 
+/** The receipt as label and value pairs, used for both the screen and the copied text. */
+const receiptRows = (r) => [
+  ['Paid to', r.payee],
+  ['Invoice', r.invoice],
+  ['Paid from', `${r.business} (test wallet)`],
+  ['Paid on', when(r.paidAt)],
+  ['Asked by', `${r.agent.name} (agent ${r.agent.id}), ${when(r.askedAt)}`],
+  ['Reason it gave', r.agent.reason],
+  ['Approved by', 'The wallet owner, using their PIN'],
+  ['Limit for one payment', pounds(r.limits.onePayment)],
+  ['Monthly limit', `${pounds(r.limits.monthly)}, with ${pounds(r.limits.paidThisMonth)} used including this payment`],
+  ['Could ask to pay', r.limits.approvedPayees.join(', ')],
+  ['Payment reference', r.transferId],
+];
+const RECEIPT_NOTE = 'The agent’s name was chosen by the wallet owner. x369 has not checked who runs it. Test money only.';
+
+function receiptDialog(receipt) {
+  const rows = receiptRows(receipt);
+  const asText = [`x369 receipt ${receipt.number}`, `Amount: ${pounds(receipt.amount)}`, ...rows.map(([k, v]) => `${k}: ${v}`), RECEIPT_NOTE].join('\n');
+  const copy = el('button', {
+    class: 'main',
+    onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(asText);
+        copy.textContent = 'Copied';
+      } catch {
+        copy.textContent = 'Could not copy';
+      }
+    },
+  }, 'Copy receipt');
+  openDialog(
+    `Receipt ${receipt.number}`,
+    el('p', { class: 'amount' }, pounds(receipt.amount)),
+    el('dl', { class: 'receipt' }, ...rows.map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))),
+    el('p', { class: 'muted small' }, 'Limits are shown as they were when this was approved. ', RECEIPT_NOTE),
+    el('div', { class: 'actions' }, closeButton('Close'), copy),
+  );
+  // The buttons are at the bottom, so start a long receipt at its top instead.
+  dialog.querySelector('h2').focus();
+  dialog.scrollTop = 0;
+}
+
 function agentCard(wallet, agent) {
   const names = wallet.payees.filter((p) => agent.payeeIds.includes(p.id)).map((p) => p.name);
   return el('article', { class: 'card' },
@@ -259,7 +301,8 @@ function walletPage(wallet) {
       ? el('section', {}, el('h2', {}, 'History'),
           el('ul', { class: 'list' }, ...past.map((r) =>
             el('li', { class: 'row' },
-              el('div', {}, el('p', {}, `${pounds(r.amount)} to ${r.payee}`), el('p', { class: 'muted small' }, `${r.invoice}, asked by ${r.agent}, ${when(r.decidedAt)}`)),
+              el('div', {}, el('p', {}, `${pounds(r.amount)} to ${r.payee}`), el('p', { class: 'muted small' }, `${r.invoice}, asked by ${r.receipt?.agent.name ?? r.agent}, ${when(r.decidedAt)}`),
+                r.receipt ? el('button', { class: 'link', onclick: () => receiptDialog(r.receipt) }, `Receipt ${r.receipt.number}`) : null),
               el('span', { class: `tag ${r.status}` }, r.status[0].toUpperCase() + r.status.slice(1))))))
       : '',
     el('section', {}, el('button', {

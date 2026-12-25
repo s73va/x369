@@ -55,6 +55,49 @@ test("two approvals at the same moment pay once", async () => {
   assert.equal((await wallets.overview(ownerKey)).balance, "4760.00");
 });
 
+test("a receipt keeps who asked, who approved and the limits, whatever changes later", async () => {
+  const { store, wallets, ownerKey, payees, settings, agent, ask } = await setup();
+  const first = await ask("40.00", "INV-1");
+  const second = await ask("240.00", "INV-2");
+  await wallets.approve(ownerKey, PIN, first.id);
+  await wallets.approve(ownerKey, PIN, second.id);
+  const receiptOf = async (id: string) =>
+    (await wallets.overview(ownerKey)).requests.find((r) => r.id === id)!.receipt!;
+  const receipt = await receiptOf(second.id);
+  assert.equal((await receiptOf(first.id)).number, "R-0001");
+  assert.equal(receipt.number, "R-0002");
+  assert.deepEqual(receipt.agent, { id: agent.id, name: "Claude", reason: "Menus" });
+  assert.equal(receipt.approvedBy, "owner-pin");
+  assert.deepEqual(receipt.limits, {
+    onePayment: "300.00",
+    monthly: "500.00",
+    paidThisMonth: "280.00",
+    approvedPayees: ["Northside Print"],
+  });
+  const { ledger } = (await store.load(ownerKey.split(".")[0]!))!.state;
+  assert.ok(ledger.transfers.some((t) => t.id === receipt.transferId));
+
+  await wallets.updateAgent(ownerKey, PIN, agent.id, {
+    ...settings,
+    name: "Renamed",
+    paymentLimit: "1.00",
+    monthlyLimit: "2.00",
+    payeeIds: [payees[1]!.id],
+  });
+  await wallets.approve(ownerKey, PIN, second.id);
+  await wallets.switchAgentOff(ownerKey, agent.id);
+  assert.deepEqual(await receiptOf(second.id), receipt);
+});
+
+test("only paid requests get a receipt", async () => {
+  const { wallets, ownerKey, agent, ask } = await setup();
+  const declined = await ask("10.00", "INV-1");
+  await ask("10.00", "INV-2");
+  await wallets.decline(ownerKey, declined.id);
+  assert.ok((await wallets.overview(ownerKey)).requests.every((r) => r.receipt === null));
+  assert.ok((await wallets.agentRequests(agent.token)).every((r) => r.receiptNumber === null));
+});
+
 test("a declined request is never paid", async () => {
   const { wallets, ownerKey, ask } = await setup();
   const request = await ask("240.00", "INV-1");

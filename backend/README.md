@@ -71,6 +71,9 @@ gives you into the agent. Set `X369_DATA_DIR` to keep wallets after a restart.
 - Each agent has its own address, monthly limit, limit for one payment and list
   of approved payees. Limits are checked when it asks and again on approval.
 - The same invoice from the same payee can't be waiting or paid twice.
+- Every payment gets a receipt: which agent asked and why, that the owner
+  approved it, and the limits as they were at that moment. Later changes to the
+  agent don't alter it. Agent names are the owner's own labels, not verified.
 - Five wrong PINs lock the wallet for 15 minutes.
 
 Known limits of this version: an agent's address contains its secret, so it can
