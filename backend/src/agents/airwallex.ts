@@ -82,9 +82,11 @@ export class AirwallexSandbox implements PayoutRail {
       // Nothing has been asked for yet, so this is always safe to undo.
       console.error("Airwallex login failed", error);
       throw new PayoutRefused(
-        error instanceof ApiError && error.status === 401
-          ? "Airwallex did not accept the test account's keys"
-          : "Airwallex could not be reached",
+        !(error instanceof ApiError)
+          ? "Airwallex could not be reached"
+          : error.status === 401
+            ? "Airwallex did not accept the test account's keys"
+            : `Airwallex refused the login (${error.status})`,
       );
     }
     try {
@@ -213,7 +215,7 @@ export class AirwallexSandbox implements PayoutRail {
   async #request(method: string, path: string, headers: Record<string, string>, body?: unknown) {
     const res = await this.#fetch(BASE + path, {
       method,
-      headers: { "content-type": "application/json", ...headers },
+      headers: { "content-type": "application/json", "user-agent": "x369-agent-wallet/0.1", ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -224,6 +226,9 @@ export class AirwallexSandbox implements PayoutRail {
       json = JSON.parse(text) as Record<string, unknown>;
     } catch {
       if (res.ok) throw new Error("Airwallex sent an answer x369 could not read");
+      // A refusal that is not JSON comes from something in front of the API, so keep its words.
+      const words = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+      json = { message: `Answered ${res.status} by ${res.headers.get("server") ?? "unknown"}: ${words}` };
     }
     if (!res.ok) throw new ApiError(res.status, json);
     return json;
