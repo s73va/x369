@@ -18,6 +18,6 @@ await build({
 await cp("public", `${fn}/public`, { recursive: true });
 await writeFile(
   `${fn}/.vc-config.json`,
-  JSON.stringify({ runtime: "nodejs22.x", handler: "index.mjs", launcherType: "Nodejs", regions: ["lhr1"], maxDuration: 30 }),
+  JSON.stringify({ runtime: "nodejs22.x", handler: "index.mjs", launcherType: "Nodejs", regions: ["lhr1"], maxDuration: 60 }),
 );
 await writeFile(`${out}/config.json`, JSON.stringify({ version: 3, routes: [{ src: "/.*", dest: "/index" }] }));

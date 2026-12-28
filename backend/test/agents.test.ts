@@ -11,6 +11,7 @@ import { Wallets } from "../src/agents/wallet.ts";
 import { Ledger } from "../src/ledger/ledger.ts";
 
 const PIN = "482913";
+const BANK = { sortCode: "20-29-59", accountNumber: "63748472" };
 const rejects = (promise: Promise<unknown>, code: string) =>
   assert.rejects(promise, (error: any) => error.code === code);
 
@@ -170,7 +171,7 @@ test("five wrong PINs lock the wallet, even when sent together", async () => {
 test("a refused change does not use up PIN tries", async () => {
   const { wallets, ownerKey } = await setup();
   for (let i = 0; i < 6; i += 1) {
-    await rejects(wallets.addPayee(ownerKey, PIN, "Northside Print"), "duplicate");
+    await rejects(wallets.addPayee(ownerKey, PIN, { name: "Northside Print", ...BANK }), "duplicate");
   }
 });
 

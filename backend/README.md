@@ -71,16 +71,39 @@ gives you into the agent. Set `X369_DATA_DIR` to keep wallets after a restart.
 - Each agent has its own address, monthly limit, limit for one payment and list
   of approved payees. Limits are checked when it asks and again on approval.
 - The same invoice from the same payee can't be waiting or paid twice.
-- Every payment gets a receipt: which agent asked and why, that the owner
-  approved it, and the limits as they were at that moment. Later changes to the
+- **Checks before paying.** Suppliers have saved bank details, and money only
+  ever goes to those. If the invoice's details differ, the payment stops until
+  the owner sorts it out. A new supplier, changed bank details, a name that
+  doesn't match the account, or an amount over the limit you set needs two
+  different people. The second person has their own link and PIN, and can only
+  approve or decline. Once they join, the owner can't replace them or raise the
+  amount.
+- Every payment gets a receipt: which agent asked and why, who approved it, what
+  was checked, and the limits as they were at that moment. Later changes to the
   agent don't alter it. Agent names are the owner's own labels, not verified.
 - Five wrong PINs lock the wallet for 15 minutes.
 
 Known limits of this version: an agent's address contains its secret, so it can
 end up in logs (it can be sent as a bearer token to `/mcp` instead). The PIN
 does not protect against an agent that can see the owner typing it, so approve
-from a phone, not from a computer the agent controls. Payees are names in the
-sandbox, not bank accounts.
+from a phone, not from a computer the agent controls. The owner could open the
+second person's link themselves, because x369 does not check who anyone is. A
+second person who loses their PIN can't be replaced; open a new test wallet.
+
+### Test payouts through Airwallex
+
+With `AIRWALLEX_CLIENT_ID` and `AIRWALLEX_API_KEY` set, approved payments go out
+as GBP payouts from that Airwallex **sandbox** account. The sandbox address is
+fixed in the code, so this can't move real money. Without them, payments only
+move inside the wallet. The key needs write access to Transfers, Beneficiaries
+(for the name check) and Simulations (to move test payouts along).
+
+The approval is saved before Airwallex is called. If the answer is lost, x369
+looks the payout up by its own id before trying again, so one approval can't
+become two payouts. If Airwallex refuses or the payout fails, the money goes
+back to the wallet. A payout that fails after Airwallex reported it paid is not
+picked up yet. Every wallet on one server shares the same Airwallex account, and
+the supplier's address sent with a payout is a placeholder.
 
 `npm run build:vercel` builds the hosted version, which keeps each wallet as a
 private Vercel Blob file and saves only if nobody else changed it first.

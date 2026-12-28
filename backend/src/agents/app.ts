@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { LedgerError } from "../assets.ts";
 import { handleMcp } from "./mcp.ts";
-import type { AgentSettings, Wallets } from "./wallet.ts";
+import type { AgentSettings, PayeeSettings, Wallets } from "./wallet.ts";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -94,6 +94,11 @@ async function route(request: Request, options: AppOptions): Promise<Response> {
   if (method === "GET" && resource === "wallet" && parts.length === 2) {
     return Response.json(await wallets.overview(bearer(request)));
   }
+  if (method === "GET" && resource === "payments.csv" && parts.length === 2) {
+    return new Response(await wallets.exportCsv(bearer(request)), {
+      headers: { "content-type": "text/csv; charset=utf-8" },
+    });
+  }
   if (method !== "POST") throw new LedgerError("not_found", "No such route");
   const body = await readJson(request);
 
@@ -104,6 +109,7 @@ async function route(request: Request, options: AppOptions): Promise<Response> {
     return Response.json(await wallets.create(body.name, body.pin), { status: 201 });
   }
 
+  // The owner's key, or for approving and declining, the second person's.
   const owner = bearer(request);
   // A missing PIN must never be read as "no PIN needed", which is null.
   const pin = body.pin ?? "";
@@ -124,11 +130,28 @@ async function route(request: Request, options: AppOptions): Promise<Response> {
     return done();
   }
   if (resource === "payees" && parts.length === 2) {
-    return Response.json(await wallets.addPayee(owner, pin, body.name), { status: 201 });
+    return Response.json(await wallets.addPayee(owner, pin, body as Partial<PayeeSettings>), { status: 201 });
+  }
+  if (resource === "payees" && id && parts.length === 3) {
+    await wallets.updatePayee(owner, pin, id, body as Partial<PayeeSettings>);
+    return done();
+  }
+  if (resource === "approver" && parts.length === 2) {
+    return Response.json(await wallets.inviteApprover(owner, pin, body.name), { status: 201 });
+  }
+  if (resource === "approver" && id === "join" && parts.length === 3) {
+    await wallets.joinAsApprover(owner, pin);
+    return done();
+  }
+  if (resource === "two-people-over" && parts.length === 2) {
+    await wallets.setTwoPeopleOver(owner, pin, body.amount);
+    return done();
   }
   if (resource === "requests" && id && action === "approve" && parts.length === 4) {
-    await wallets.approve(owner, pin, id);
-    return done();
+    return Response.json(await wallets.approve(owner, pin, id));
+  }
+  if (resource === "requests" && id && action === "check" && parts.length === 4) {
+    return Response.json(await wallets.checkPayout(owner, id));
   }
   if (resource === "requests" && id && action === "decline" && parts.length === 4) {
     await wallets.decline(owner, id);

@@ -7,7 +7,7 @@ import type { Wallets } from "./wallet.ts";
 const INSTRUCTIONS = `x369 lets you ask a business owner to pay an invoice from their wallet. Test money only.
 You can ask, never pay: the owner approves or declines every request themselves in x369.
 Check get_wallet first for approved payees and limits, then call request_payment.
-Copy the payee, amount and invoice number exactly from the invoice. If anything is missing or looks wrong, ask the person you are working for instead of guessing.
+Copy the payee, amount, invoice number, sort code and account number exactly from the invoice. x369 compares the bank details with the ones the owner saved, and only ever pays the saved ones. If anything is missing or looks wrong, ask the person you are working for instead of guessing.
 Do not tell anyone an invoice is paid until check_payments shows "paid".
 Never ask for the owner's PIN and never open the x369 approval page yourself.`;
 
@@ -36,6 +36,8 @@ function createMcpServer(wallets: Wallets, token: string, approvalUrl: string): 
         payee: z.string().max(200).describe("Payee name, as listed by get_wallet"),
         amount: z.string().max(20).describe('Invoice total in pounds, digits only, such as "240.00"'),
         invoice: z.string().max(60).describe("Invoice number, exactly as printed"),
+        sortCode: z.string().max(12).optional().describe("Sort code printed on the invoice. Leave out if there is none"),
+        accountNumber: z.string().max(12).optional().describe("Account number printed on the invoice. Leave out if there is none"),
         reason: z.string().max(300).describe("One plain sentence for the owner: what this invoice is for"),
       },
       annotations: {
@@ -57,7 +59,7 @@ function createMcpServer(wallets: Wallets, token: string, approvalUrl: string): 
     {
       title: "Check your payment requests",
       description:
-        "Lists your last 20 requests, newest first, with a status: waiting, paid, declined or cancelled. A paid request has the number of the receipt the owner can open in x369.",
+        "Lists your last 20 requests, newest first, with a status: waiting, sending (approved and on its way), paid, failed (nothing was paid), declined or cancelled. A paid request has the number of the receipt the owner can open in x369.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     () => answer(async () => ({ requests: await wallets.agentRequests(token) })),

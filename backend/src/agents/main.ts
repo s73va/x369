@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
+import { AirwallexSandbox } from "./airwallex.ts";
 import { createAgentApp, nodeListener } from "./app.ts";
 import { LocalStore } from "./store.ts";
 import { Wallets } from "./wallet.ts";
@@ -16,7 +17,9 @@ if (inviteCode.length < 16) {
 }
 
 const app = createAgentApp({
-  wallets: new Wallets(new LocalStore(process.env.X369_DATA_DIR ?? null)),
+  wallets: new Wallets(new LocalStore(process.env.X369_DATA_DIR ?? null), {
+    rail: AirwallexSandbox.fromEnv(process.env),
+  }),
   inviteCode,
   publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
 });
