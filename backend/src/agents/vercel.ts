@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { AirwallexSandbox } from "./airwallex.ts";
 import { createAgentApp, nodeListener } from "./app.ts";
 import { BlobStore } from "./store.ts";
 import { Wallets } from "./wallet.ts";
@@ -11,7 +12,9 @@ if (process.env.X369_ENV !== "sandbox" || inviteCode.length < 16) {
 
 export default nodeListener(
   createAgentApp({
-    wallets: new Wallets(new BlobStore(`agent-wallets/${process.env.VERCEL_ENV ?? "development"}`)),
+    wallets: new Wallets(new BlobStore(`agent-wallets/${process.env.VERCEL_ENV ?? "development"}`), {
+      rail: AirwallexSandbox.fromEnv(process.env),
+    }),
     inviteCode,
     publicDir: fileURLToPath(new URL("./public", import.meta.url)),
   }),

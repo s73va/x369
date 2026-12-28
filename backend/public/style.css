@@ -57,3 +57,9 @@ dialog::backdrop{background:#0009}
 .receipt dt{color:var(--mute);font-size:14px}
 .receipt dd{margin:0;overflow-wrap:anywhere}
 button.link{border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.receipt dd{white-space:pre-line}
+.checks{list-style:none;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start}
+.checks .tag{text-align:center}
+.tag.check-two{background:light-dark(#ffe7a8,#5c4500)}
+.tag.check-stop,.tag.failed{background:light-dark(#ffd9d5,#5c1a14)}
