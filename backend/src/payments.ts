@@ -10,13 +10,20 @@ import type { Account, Transfer } from "./ledger/types.ts";
 export class Payments {
   readonly #ledger: Ledger;
   readonly #sandboxFunding = new Map<AssetCode, Promise<Account>>();
+  readonly #railAssets: ReadonlySet<AssetCode>;
 
-  constructor(ledger: Ledger) {
+  /**
+   * `railAssets` are assets backed by a real (testnet) rail, such as USDC on
+   * Blockradar. They are enabled, but can't be topped up with sandbox money:
+   * their balances must match what is actually held on-chain.
+   */
+  constructor(ledger: Ledger, options: { railAssets?: ReadonlySet<AssetCode> } = {}) {
     this.#ledger = ledger;
+    this.#railAssets = options.railAssets ?? new Set();
   }
 
   async openUserAccount(ownerId: string, asset: unknown, name?: string): Promise<Account> {
-    const enabled = requireEnabledAsset(asset);
+    const enabled = requireEnabledAsset(asset, this.#railAssets);
     if (!ownerId.trim()) throw new LedgerError("invalid_account", "ownerId is required");
     return this.#ledger.openAccount({
       kind: "user",
@@ -32,6 +39,12 @@ export class Payments {
     const account = await this.#ledger.getAccount(accountId);
     if (account.kind !== "user") {
       throw new LedgerError("invalid_account", "Deposits go to user accounts only");
+    }
+    if (this.#railAssets.has(account.asset)) {
+      throw new LedgerError(
+        "onchain_deposit_only",
+        `${account.asset} is funded on-chain: send testnet ${account.asset} to the account's deposit address`,
+      );
     }
     const funding = await this.#fundingAccount(account.asset);
     return this.#ledger.transfer({
