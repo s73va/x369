@@ -40,7 +40,7 @@ The messaging part comes from [bitchat](https://github.com/permissionlesstech/bi
 
 x369 is a separate project, not the official bitchat app. To use bitchat itself, get it from the bitchat project.
 
-The x369 work is mainly in `backend/` and `bitchat/X369/`.
+The x369 work is mainly in `backend/` and `bitchat/X369/`. Much of the code was written with Claude, an AI coding assistant.
 
 ## License
 
