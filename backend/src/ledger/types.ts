@@ -47,3 +47,9 @@ export interface TransferRequest {
   description: string;
   postings: readonly Posting[];
 }
+
+/** A whole ledger as JSON. Amounts are strings because JSON has no bigint. */
+export interface LedgerSnapshot {
+  accounts: Account[];
+  transfers: (Omit<Transfer, "postings"> & { postings: { accountId: string; amount: string }[] })[];
+}

@@ -10,10 +10,18 @@
   "scripts": {
     "start": "node src/main.ts",
     "test": "node --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "agents": "node src/agents/main.ts",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@vercel/blob": "^3.0.1",
+    "zod": "^4.6.7"
   }
 }

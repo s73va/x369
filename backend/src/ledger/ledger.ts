@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { LedgerError, type AssetCode } from "../assets.ts";
-import type { Account, AccountKind, Entry, Posting, Transfer, TransferRequest } from "./types.ts";
+import type {
+  Account,
+  AccountKind,
+  Entry,
+  LedgerSnapshot,
+  Posting,
+  Transfer,
+  TransferRequest,
+} from "./types.ts";
 
 /**
  * A double-entry ledger. Every transfer is a set of postings whose amounts add
@@ -25,6 +33,36 @@ export class Ledger {
 
   constructor(options: { now?: () => Date } = {}) {
     this.#now = options.now ?? (() => new Date());
+  }
+
+  /** Rebuilds a ledger from snapshot(). Balances are replayed from the transfers, never trusted. */
+  static restore(snapshot: LedgerSnapshot, options: { now?: () => Date } = {}): Ledger {
+    const ledger = new Ledger(options);
+    for (const account of snapshot.accounts) {
+      ledger.#accounts.set(account.id, account);
+      ledger.#balances.set(account.id, 0n);
+      ledger.#entries.set(account.id, []);
+    }
+    for (const saved of snapshot.transfers) {
+      const postings = saved.postings.map((p) => ({ accountId: p.accountId, amount: BigInt(p.amount) }));
+      ledger.#apply(
+        { idempotencyKey: saved.idempotencyKey, description: saved.description, postings },
+        saved.reverses,
+        { id: saved.id, createdAt: saved.createdAt },
+      );
+    }
+    return ledger;
+  }
+
+  /** Everything needed to rebuild this ledger, as plain JSON. */
+  snapshot(): LedgerSnapshot {
+    return {
+      accounts: [...this.#accounts.values()],
+      transfers: [...this.#transfers.values()].map((t) => ({
+        ...t,
+        postings: t.postings.map((p) => ({ accountId: p.accountId, amount: p.amount.toString() })),
+      })),
+    };
   }
 
   async openAccount(input: {
@@ -102,7 +140,11 @@ export class Ledger {
     );
   }
 
-  #apply(request: TransferRequest, reverses: string | null): Transfer {
+  #apply(
+    request: TransferRequest,
+    reverses: string | null,
+    saved?: { id: string; createdAt: string },
+  ): Transfer {
     const key = request.idempotencyKey.trim();
     if (!key) throw new LedgerError("missing_idempotency_key", "An idempotency key is required");
 
@@ -142,9 +184,9 @@ export class Ledger {
     }
 
     // Write.
-    const createdAt = this.#now().toISOString();
+    const createdAt = saved?.createdAt ?? this.#now().toISOString();
     const transfer: Transfer = Object.freeze({
-      id: randomUUID(),
+      id: saved?.id ?? randomUUID(),
       idempotencyKey: key,
       description: request.description,
       postings: Object.freeze(merged.map((p) => Object.freeze({ ...p }))),
