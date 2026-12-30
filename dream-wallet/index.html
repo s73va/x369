@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Dream wallet concept</title>
+<meta name="claude:search" content="A clickable concept of a phone wallet built around a locker that is hard to empty, with made-up money. You open a vault door, take money out, see big payments wait a day for a trusted person's yes, and can stop them. Other rooms show everyday money, cash and gold, insurance, treasury and private banking as ideas. Black glass with neon green. Also: crypto vault mock-up, app prototype.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{--ink:#fff;--mute:#bcbfb8;--line:#ffffff24;--lime:#c6ff00;
+--glass:linear-gradient(150deg,#ffffff1f,#ffffff0a 45%,#ffffff12);--edge:inset 0 1px 0 #ffffff38,inset 0 0 0 1px #ffffff1c;
+--green:linear-gradient(180deg,#e0ff6b,#c6ff00 42%,#a8de00);--glow:inset 0 1px 0 #ffffffb0,0 5px 22px #c6ff0030;
+--tint:linear-gradient(150deg,#86ff0052,#86ff0021);--rim:inset 0 1px 0 #eaffa080,inset 0 0 0 1px #c6ff00a8}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:radial-gradient(60% 50% at 100% 0,#6dff0026,#0000),radial-gradient(50% 50% at 0 100%,#6dff001c,#0000),#080908;color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,p,ul{margin:0}ul{padding:0;list-style:none}
+h1,.num{font:700 30px/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;outline:0}
+h2{font:600 16px/1.4 Inter,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+svg{display:block;flex:none}small,.sm{font-size:14px;color:var(--mute)}.m{color:var(--mute)}
+body{display:flex;justify-content:center;align-items:center;gap:72px}
+#side{display:none}
+#app{width:100%;height:100%;max-width:460px;display:flex;flex-direction:column;position:relative;overflow:hidden;background:radial-gradient(100% 40% at 80% 0,#6dff0030,#0000),#0c0d0b}
+#app.asha{background:linear-gradient(165deg,#76ff0052,#76ff001c 45%,#76ff003d),#0c0d0b}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:4px 18px 4px 8px;font-size:14px;color:var(--mute)}
+.back{min-height:44px;padding:0 10px;color:var(--ink);font-weight:600;font-size:16px;display:flex;align-items:center;gap:6px}
+#view{flex:1;overflow-y:auto;padding:4px 20px 20px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.grow{flex:1}
+.btn{display:block;width:100%;min-height:54px;padding:8px 16px;border-radius:17px;background:var(--green);box-shadow:var(--glow);color:#0b0b0b;font-weight:600;text-align:center;flex:none}
+.btn.o{background:var(--glass);color:#fff;box-shadow:var(--edge),inset 0 0 0 1px #ffffff40}
+.btn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.txt{min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px;align-self:center;text-align:center}
+.big{font:700 clamp(46px,14vw,58px)/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.015em}
+.list{flex:none}.list>*{border-top:1px solid var(--line)}.list>:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:13px;width:100%;min-height:66px;padding:10px 0}
+.row b{font-weight:600;display:block}.row small{display:block}.row .r{margin-left:auto;text-align:right;font-weight:600;flex:none}
+.ic{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--glass);box-shadow:var(--edge);font-weight:600;font-size:15px}
+.ic.on{background:var(--tint);box-shadow:var(--rim)}
+.card{flex:none;border-radius:22px;padding:16px;background:var(--glass);box-shadow:var(--edge);display:grid;gap:6px}
+.card.g{background:var(--tint);box-shadow:var(--rim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{min-height:44px;padding:0 15px;border-radius:14px;background:var(--glass);box-shadow:var(--edge);font-weight:600;font-size:15px}
+.chips [aria-pressed=true]{background:var(--tint);box-shadow:var(--rim)}
+.amt{display:flex;align-items:center;border-bottom:2px solid #ffffff70;font:700 46px/1.2 "Space Grotesk",Inter,sans-serif}
+.amt input{width:100%;background:none;border:0;outline:0;font:inherit;padding:0 4px;letter-spacing:-.03em}.amt:focus-within{border-color:var(--lime)}
+#door{width:min(100%,300px,43vh);align-self:center;aspect-ratio:1;position:relative;perspective:900px;border-radius:40px;margin-top:4px}
+#door svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#leaf{transform-origin:7% 50%}
+#wheel{transform-origin:160px 160px}
+.ctr{text-align:center}
+details{padding:4px 0}summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:22px;font-weight:400;color:var(--mute)}details[open] summary:after{content:"–"}details>p,details>div{color:var(--mute);padding-bottom:14px}
+.step{display:flex;gap:13px;align-items:center;min-height:62px}.step .r{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.skip{border:1.5px dashed #ffffff66;border-radius:14px;min-height:46px;width:100%;text-align:center;font-size:15px;color:var(--mute);flex:none}
+.ok{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:var(--green);box-shadow:var(--glow);color:#0b0b0b;margin:auto}
+.ok.no{background:var(--glass);box-shadow:var(--edge);color:#fff}
+.mid{flex:1;display:grid;align-content:center;gap:14px;text-align:center;padding:16px 0}
+@media(prefers-reduced-motion:no-preference){
+#wheel{transition:transform .45s ease-in-out}#leaf{transition:transform .55s .4s ease-in}
+.in>*{animation:in .28s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}}
+.open #wheel{transform:rotate(120deg)}.open #leaf{transform:rotateY(-82deg)}
+@media(min-width:600px) and (min-height:560px){#app{flex:none;width:390px;height:min(800px,94vh);border-radius:44px;box-shadow:var(--edge),0 0 0 9px #ffffff14,0 0 0 10px #ffffff2e,0 30px 80px #000}#view{padding-bottom:26px}.bar{padding:12px 24px 4px 14px}}
+@media(min-width:900px) and (min-height:560px){#side{display:grid;gap:18px;width:330px}#side h1{font-size:44px}#side .list button{min-height:58px;width:100%;font-weight:600;display:flex;align-items:center;justify-content:space-between}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <h1>A wallet that’s hard to empty</h1>
+  <p class="m">One app, one door at a time. The locker is worked out in full. The other rooms are ideas.</p>
+  <div class="list">
+    <button data-go="home">Open the locker<span aria-hidden="true">›</span></button>
+    <button data-do="scam">Try to send £5,000 to a stranger<span aria-hidden="true">›</span></button>
+    <button data-go="rooms">Look at the other rooms<span aria-hidden="true">›</span></button>
+  </div>
+  <p class="sm">A concept with made-up money and prices. Nothing here holds or moves anything real.</p>
+</aside>
+<main id="app"><div class="bar" id="bar"></div><section id="view"></section></main>
+<script>
+{
+const $=s=>document.querySelector(s), gbp=n=>'£'+Number(n).toLocaleString('en-GB',{maximumFractionDigits:2,minimumFractionDigits:n%1?2:0});
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+let S={spend:1240,limit:200,nextLimit:0,today:0,locked:false,unlocking:false,more:false,pay:null,done:null,
+  out:{coin:'btc',amt:'5000',to:'new'},send:{amt:50,from:'Pounds',gets:'Rupees'},
+  coins:{btc:8400,eth:3900,sol:2120,usdt:4000,zec:0,xmr:0}};
+// v is the made-up price in pounds of one coin.
+const C={
+ btc:{n:'Bitcoin',s:'₿',u:'BTC',v:70000,d:4,good:'No company can freeze it.',bad:'The price can fall fast.'},
+ eth:{n:'Ether',s:'Ξ',u:'ETH',v:2600,d:3,good:'The day’s wait can be built into the locker itself.',bad:'The price can fall fast.'},
+ sol:{n:'Solana',s:'◎',u:'SOL',v:106,d:2,good:'Quick and cheap to send.',bad:'The price can fall fast.'},
+ usdt:{n:'USDT',s:'₮',u:'USDT',v:.755,d:0,good:'Made to stay close to one US dollar.',bad:'Tether, the company behind it, can freeze it.'},
+ zec:{n:'Zcash',s:'ⓩ',u:'ZEC',v:300,d:2,good:'Can keep payments private.',bad:'Fewer places will swap it back to pounds.'},
+ xmr:{n:'Monero',s:'ɱ',u:'XMR',v:250,d:2,good:'Payments are private by default.',bad:'Hardest to swap back to pounds, so it comes last.'}};
+const TO={own:'My spending',meera:'Meera',new:'Someone new'};
+const RATE={Pounds:1,Rupees:115,Dollars:1.32,USDT:1.32,Dirhams:4.85}, SIGN={Pounds:'£',Rupees:'₹',Dollars:'$',USDT:'',Dirhams:'AED '};
+const p=(d,z=22)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={lock:'M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',send:'M12 19V5m-6 6 6-6 6 6',gold:'M4 18 7 8h10l3 10zM7 8l3 4h7',shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',pots:'M4 20V10h4v10m2 0V4h4v16m2 0v-7h4v7M3 20h18',person:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c1-5 4-6 8-6s7 1 8 6',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',tick:'M5 12.5 9.5 17 19 7.5',x:'M6 6l12 12M18 6 6 18',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',key:'M15 9a4 4 0 1 0-3.5 4L14 15h2v2h2v2h3v-3l-6.2-6.2'};
+const ROOMS={
+ cash:{n:'Cash and gold',i:'gold',t:'Ask for cash or gold when you want it',x:['£500 in cash','Pick up nearby or have it delivered'],y:['10 g gold bar','Held in a vault until you ask for it'],need:'A licensed cash partner, and a gold dealer with an insured vault and couriers.',but:'Until you collect the gold, someone else is holding it for you.'},
+ insurance:{n:'Insurance',i:'shield',t:'Cover for the locker being hacked',x:['Locker cover','You choose how much to cover'],y:['Making a claim','From the same app, with the record attached'],need:'An insurer willing to cover wallets that people hold themselves.',but:'It usually covers hacks. It usually does not cover prices falling, or being tricked into paying.'},
+ treasury:{n:'Treasury',i:'pots',t:'Give every pound a job',x:['Tax','Set aside £320 this month'],y:['Next three months','See what is coming in and going out'],need:'Nothing, for just looking and planning. A licensed partner, for earning interest.',but:'Anything that earns interest carries some risk.'},
+ private:{n:'Private banking',i:'person',t:'A real person who knows your money',x:['Talk to someone','The same person every time'],y:['Plan something big','A house, a move abroad, your family'],need:'A regulated adviser. We can’t give investment advice ourselves.',but:'People are expensive, so this only works once the rest does.'}};
+
+let coin='btc',skipMsg='';
+const need=()=>{const o=S.out,a=+o.amt||0;return a>S.limit||o.to==='new'||S.today+a>S.limit};
+const why=(a,to)=>[a>S.limit&&'it’s big',to==='new'&&'you’ve never paid them',a<=S.limit&&to!=='new'&&'you’ve reached today’s limit'].filter(Boolean).join(' and ');
+const total=()=>Object.values(S.coins).reduce((a,b)=>a+b,0);
+const amtOf=(k,g)=>(g/C[k].v).toLocaleString('en-GB',{maximumFractionDigits:C[k].d})+' '+C[k].u;
+const chips=(name,opts,cur)=>`<div class="chips">${opts.map(([v,l])=>`<button data-set="${name}" data-v="${v}" aria-pressed="${v==cur}">${l}</button>`).join('')}</div>`;
+const row=(go,ic,b,s,r,on)=>`<button class="row" ${go}><span class="ic ${on?'on':''}" aria-hidden="true">${ic}</span><span><b>${b}</b><small>${s}</small></span><span class="r">${r}</span></button>`;
+
+const door=()=>`<button id="door" data-do="open" aria-label="Open the locker"><svg viewBox="0 0 320 320" aria-hidden="true">
+<defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4a5140"/><stop offset=".45" stop-color="#1b1f16"/><stop offset="1" stop-color="#2b3220"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0ffb0"/><stop offset=".4" stop-color="#c6ff00"/><stop offset="1" stop-color="#6f9c00"/></linearGradient>
+<radialGradient id="c"><stop stop-color="#eaffa0"/><stop offset=".5" stop-color="#8fd000"/><stop offset="1" stop-color="#1d3000"/></radialGradient></defs>
+<rect x="8" y="8" width="304" height="304" rx="52" fill="#11140d" stroke="#ffffff40" stroke-width="2"/>
+<rect x="26" y="26" width="268" height="268" rx="38" fill="url(#c)"/>
+<path d="M26 176h268v10H26z" fill="#101800"/><g fill="url(#b)" stroke="#39520099" stroke-width="3"><circle cx="112" cy="140" r="33"/><circle cx="196" cy="140" r="33"/><path d="M88 262l14-44h64l14 44zM186 262l12-36h50l12 36z"/></g></svg>
+<svg id="leaf" viewBox="0 0 320 320" aria-hidden="true">
+<rect x="22" y="22" width="276" height="276" rx="42" fill="url(#a)" stroke="#c6ff00" stroke-opacity=".75" stroke-width="2"/>
+<rect x="40" y="40" width="240" height="240" rx="30" fill="none" stroke="#ffffff2b" stroke-width="2"/>
+<path d="M62 24h60L48 298h-4c-14-3-21-16-21-28z" fill="#ffffff0f"/>
+<g fill="#0c0e09" stroke="#ffffff40"><rect x="12" y="78" width="18" height="46" rx="6"/><rect x="12" y="196" width="18" height="46" rx="6"/></g>
+<g fill="#5b634c" stroke="#0008">${[[62,62],[258,62],[62,258],[258,258]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7"/>`).join('')}</g>
+<circle cx="160" cy="160" r="88" fill="#0c0e09" stroke="#ffffff30" stroke-width="2"/>
+<g stroke="#ffffff66" stroke-width="2">${Array.from({length:36},(_,i)=>`<path d="M160 76v${i%3?5:10}" transform="rotate(${i*10} 160 160)"/>`).join('')}</g>
+${S.pay?`<circle cx="160" cy="160" r="88" fill="none" stroke="#c6ff00" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="${S.pay.day?100:4} 100" transform="rotate(-90 160 160)"/>`:''}
+<g id="wheel"><g stroke="url(#b)" stroke-width="13" stroke-linecap="round"><path d="M160 160V100M160 160l52 30M160 160l-52 30"/></g><circle cx="160" cy="160" r="56" fill="none" stroke="url(#b)" stroke-width="11"/><circle cx="160" cy="160" r="22" fill="url(#b)"/><circle cx="160" cy="160" r="9" fill="#182200"/></g></svg></button>`;
+
+const left=()=>{if(S.pay.day)return 'Done';const s=Math.max(0,86400-Math.floor((Date.now()-S.pay.at)/1000));return [s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};
+const skip=()=>`<button class="skip" data-do="skip">Demo only: skip to tomorrow</button>`;
+const msg=()=>skipMsg?`<p class="card g" role="status">${skipMsg}</p>`:'';
+
+const V={
+home:()=>[null,`${door()}<div class="ctr"><h1 class="big" tabindex="-1">${gbp(total())}</h1><p class="m" style="margin-top:6px">${S.locked?'Everything is locked.':S.pay?`${gbp(S.pay.amt)} is waiting to leave.`:'In your locker. You hold it, not a company.'}</p></div><div class="grow"></div>
+ ${S.pay?`<button class="btn" data-go="wait">See the ${gbp(S.pay.amt)} payment</button>`:`<button class="btn" data-do="open">Open the locker</button>`}
+ <div class="list">${row('data-go="spend"',p(I.send),'To spend','For every day',gbp(S.spend)+' ›')}${row('data-go="rooms"',p(I.grid),'Other rooms','Ideas for later','›')}</div>`],
+locker:()=>['home',`<div><p class="m">In your locker</p><h1 class="big" tabindex="-1">${gbp(total())}</h1></div>
+ ${S.pay?`<button class="card g" data-go="wait"><b>${gbp(S.pay.amt)} is waiting to leave</b><span class="sm">Tap to see it or stop it</span></button>`:''}
+ <div class="list">${Object.keys(C).filter(k=>S.more||S.coins[k]).map(k=>row(`data-coin="${k}"`,C[k].s,C[k].n,amtOf(k,S.coins[k]),gbp(S.coins[k]))).join('')}</div>
+ ${S.more?'':`<button class="txt" data-do="more">Add Zcash or Monero</button>`}
+ <div class="grow"></div><button class="btn" data-go="${S.pay?'wait':'out'}" ${S.locked?'disabled':''}>${S.locked?'Locked':S.pay?'See the waiting payment':'Take money out'}</button><button class="btn o" data-go="rules">How it’s protected</button>`],
+coin:()=>{const c=C[coin];return['locker',`<div class="mid"><span class="ic on" style="width:84px;height:84px;font-size:36px;margin:auto" aria-hidden="true">${c.s}</span><p class="m">${c.n}</p><h1 class="big" tabindex="-1">${gbp(S.coins[coin])}</h1><p class="m">${amtOf(coin,S.coins[coin])}</p></div>
+ <div class="list card" style="gap:0"><p class="step"><span class="ic on">${p(I.tick)}</span>${c.good}</p><p class="step"><span class="ic">!</span>${c.bad}</p></div>
+ ${S.coins[coin]?`<button class="btn" data-do="outcoin" ${S.locked||S.pay?'disabled':''}>${S.locked?'Locked':S.pay?'One payment is already waiting':'Take some out'}</button>`:'<p class="sm ctr">None yet.</p>'}`]},
+out:()=>['locker',`<h1 tabindex="-1">Take money out</h1><label class="amt"><span>£</span><input id="amt" inputmode="decimal" autocomplete="off" aria-label="Amount in pounds" value="${S.out.amt.replace(/[^\d.]/g,'')}"></label>
+ <div><h2>From</h2>${chips('coin',Object.keys(C).filter(k=>S.coins[k]).map(k=>[k,C[k].n]),S.out.coin)}</div>
+ <div><h2>To</h2>${chips('to',Object.entries(TO),S.out.to)}</div><div class="grow"></div><div id="verdict"></div>`],
+wait:()=>{const w=S.pay;if(!w)return V.home();return['home',`<div class="ctr" style="padding-top:8px"><p class="m">Nothing has left yet</p><h1 class="big" tabindex="-1">${gbp(w.amt)}</h1><p class="m" style="margin-top:6px">${C[w.coin].n} to ${TO[w.to].toLowerCase().replace('meera','Meera')}</p></div>
+ <p class="ctr">It’s waiting because ${w.why}.</p>${msg()}
+ <div class="card list" style="gap:0"><p class="step"><span class="ic ${w.day?'on':''}">${p(w.day?I.tick:I.clock)}</span>One day passes<span class="r" id="clock">${left()}</span></p><p class="step"><span class="ic ${w.yes?'on':''}">${w.yes?p(I.tick):'A'}</span>Asha says yes<span class="r">${w.yes?'Done':'Asked'}</span></p></div>
+ <div class="grow"></div><button class="btn" data-do="stop">Stop this payment</button>${w.yes?'':`<button class="btn o" data-go="asha">See Asha’s phone</button>`}${w.day?'':skip()}`]},
+asha:()=>{const w=S.pay;if(!w)return V.home();return['wait',`<div class="mid"><p>You’re the person they trust</p><h1 tabindex="-1">Is this really them?</h1><p class="big">${gbp(w.amt)}</p><p>${w.to==='new'?'To someone they’ve never paid.':w.to==='own'?'Out of the locker, to their own spending.':'To Meera, who they’ve paid before.'}</p></div>
+ <p class="card">Call them before you answer. If they sound rushed or scared, stop it.</p><button class="btn" data-do="yes">I called, it’s fine</button><button class="btn o" data-do="no">Stop it</button><p class="sm ctr">Asha can say yes or no. Asha can never take the money.</p>`,'Asha’s phone']},
+done:()=>{const d=S.done||{t:'Nothing waiting',x:'',no:1};return['home',`<div class="mid"><span class="ok ${d.no?'no':''}">${p(d.no?I.lock:I.tick,50)}</span><h1 tabindex="-1" style="font-size:36px">${d.t}</h1><p class="m">${d.x}</p></div><button class="btn" data-go="home">Done</button>`]},
+rules:()=>['locker',`<h1 tabindex="-1">Hard to empty, even if you’re tricked</h1>${msg()}
+ <div class="list">
+ <details open><summary>Big payments wait a day</summary><div>More than ${gbp(S.limit)} in a day, or anyone new.${chips('limit',[[100,'£100'],[200,'£200'],[500,'£500']],S.limit)}<p style="margin-top:10px">${S.nextLimit?`${gbp(S.nextLimit)} starts tomorrow. Loosening a rule always waits.`:'Making it stricter is instant. Loosening it waits a day.'}</p></div></details>
+ <details><summary>Someone you trust says yes</summary><p>You chose Asha, with Dev as backup. They see the payment, not your balance. No answer in three days and the payment is cancelled.</p></details>
+ <details><summary>If you lose your phone</summary><p>Asha and Dev both confirm it’s you, then your new phone waits a day. Your old phone can say no.</p></details>
+ <details><summary>What it can’t do</summary><p>It can’t help if you and Asha are both fooled, bring back money that has left, or stop prices falling. It isn’t a bank and nothing in it is insured.</p></details></div>
+ <div class="grow"></div>${S.locked?`<p class="card g">Locked. Nothing can leave.${S.unlocking?' It opens again tomorrow.':''}</p>${S.unlocking?'':`<button class="btn o" data-do="unlock">Unlock, takes a day</button>`}`:`<button class="btn" data-do="lock">Lock everything now</button>`}${S.nextLimit||S.unlocking?skip():''}`],
+spend:()=>{const s=S.send,from=s.from,g=s.gets,fee=s.amt*.005,got=(s.amt-fee)*RATE[g];return['home',`<div><p class="m">To spend</p><h1 class="big" tabindex="-1">${gbp(S.spend)}</h1></div>
+ <div class="card" style="gap:14px"><p style="font-weight:600">Send to Meera in Mumbai</p><div>${chips('amt',[[20,'£20'],[50,'£50'],[200,'£200']],s.amt)}</div><div><small>You pay with</small>${chips('from',['Pounds','Dollars','USDT','Bitcoin','Gold'].map(x=>[x,x]),from)}</div><div><small>Meera gets</small>${chips('gets',['Rupees','Dollars','Dirhams','USDT'].map(x=>[x,x]),g)}</div></div>
+ <p class="ctr">Meera gets <b>${SIGN[g]}${got.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}${g==='USDT'?' USDT':''}</b><br><small>${gbp(+fee.toFixed(2))} fee included. Made-up rate and fee.</small></p>
+ <div class="grow"></div><button class="btn" data-do="send" ${S.spend<s.amt?'disabled':''}>Send ${gbp(s.amt)}</button><p class="sm ctr">An idea. It would need licensed payment partners in each country.</p>`]},
+rooms:()=>['home',`<h1 tabindex="-1">One door at a time</h1><p class="m">Every idea has a room. Only the locker is worked out in full.</p>
+ <div class="list">${row('data-go="locker"',p(I.lock),'Locker','Hold your own money safely','First',1)}${row('data-go="spend"',p(I.send),'Everyday money','Send any currency, anywhere','Idea ›')}${Object.entries(ROOMS).map(([k,r])=>row(`data-go="room-${k}"`,p(r.i&&I[r.i]),r.n,r.t,'Idea ›')).join('')}</div>`]};
+for(const [k,r] of Object.entries(ROOMS))V['room-'+k]=()=>['rooms',`<div class="mid"><span class="ic on" style="width:84px;height:84px;margin:auto">${p(I[r.i],38)}</span><p class="m">${r.n}</p><h1 tabindex="-1">${r.t}</h1></div>
+ <div class="card list" style="gap:0">${[r.x,r.y].map(([b,s])=>`<div class="row"><span><b>${b}</b><small>${s}</small></span></div>`).join('')}</div>
+ <div class="list"><details open><summary>What it needs</summary><p>${r.need}</p></details><details open><summary>The catch</summary><p>${r.but}</p></details></div>`];
+
+const verdict=()=>{const el=$('#verdict');if(!el)return;const o=S.out,a=+o.amt,n=need();
+ const err=!(a>0)?'Type an amount.':a>S.coins[o.coin]?`You have ${gbp(S.coins[o.coin])} in ${C[o.coin].n}.`:'';
+ el.innerHTML=`<p class="card ${err||n?'':'g'}" style="margin-bottom:14px">${err||(n?`<b>This one will wait</b><span class="sm">One day, and Asha has to say yes, because ${why(a,o.to)}.</span>`:'<b>This goes straight away</b><span class="sm">It’s small, and it’s somewhere you know.</span>')}</p><button class="btn" data-do="take" ${err?'disabled':''}>${n?'Ask to take it out':'Take it out'}</button>`};
+let cur='';
+const draw=(focus)=>{let id=location.hash.slice(1);if(!V[id])id='home';if((id==='wait'||id==='asha')&&!S.pay)id='home';if(id==='out'&&(S.pay||S.locked))id='locker';
+ const [back,html,who]=V[id](),v=$('#view'),y=v.scrollTop,same=cur===id;cur=id;
+ $('#app').className=id==='asha'?'asha':'';
+ $('#bar').innerHTML=`${back?`<button class="back" data-go="${back}"><span aria-hidden="true">‹</span>${id==='asha'?'Your phone':'Back'}</button>`:'<span style="padding-left:12px">Concept</span>'}<span>${who||'Made-up money'}</span>`;
+ v.innerHTML=html;verdict();v.classList.toggle('in',!same);v.scrollTop=same?y:0;if(focus)v.querySelector('h1')?.focus({preventScroll:true})};
+const go=id=>{skipMsg='';if(location.hash.slice(1)===id)draw(1);else location.hash=id};
+const finish=(t,x,no)=>{S.done={t,x,no};go('done')};
+const settle=()=>{const w=S.pay;if(w&&w.day&&w.yes){S.coins[w.coin]-=w.amt;if(w.to==='own')S.spend+=w.amt;S.pay=null;finish('It’s on its way',`${gbp(w.amt)} waited a day, and Asha said yes.`);return 1}};
+const A={
+ open(){const d=$('#door');if(!d||calm.matches)return go('locker');if(d.classList.contains('open'))return;d.classList.add('open');setTimeout(()=>go('locker'),950)},
+ more(){S.more=true;draw()},
+ outcoin(){S.out.coin=coin;go('out')},
+ scam(){S.out={coin:'btc',amt:'5000',to:'new'};go(S.pay?'wait':'out')},
+ take(){const o=S.out,a=+o.amt;if(need()){S.pay={coin:o.coin,amt:a,to:o.to,why:why(a,o.to),at:Date.now(),day:false,yes:false};go('wait')}
+  else{S.coins[o.coin]-=a;S.today+=a;if(o.to==='own')S.spend+=a;finish('Done',`${gbp(a)} went to ${TO[o.to].replace('My','your')}.`)}},
+ stop(){const a=S.pay.amt;S.pay=null;finish('Stopped',`Your ${gbp(a)} never left the locker.`,1)},
+ no(){const a=S.pay.amt;S.pay=null;finish('Asha stopped it',`Your ${gbp(a)} never left the locker.`,1)},
+ yes(){S.pay.yes=true;if(!settle())go('wait')},
+ skip(){S.today=0;if(S.nextLimit){S.limit=S.nextLimit;S.nextLimit=0;skipMsg=`Your limit is now ${gbp(S.limit)}.`}if(S.unlocking){S.locked=S.unlocking=false;skipMsg='Your locker is open again.'}
+  if(S.pay){S.pay.day=true;if(settle())return;if(cur==='wait')skipMsg='A day has passed, but Asha hasn’t answered. It still can’t leave.'}draw()},
+ lock(){S.locked=true;const had=S.pay;S.pay=null;skipMsg=had?'The waiting payment was stopped too.':'';draw()},
+ unlock(){S.unlocking=true;draw()},
+ send(){S.spend-=S.send.amt;finish('Meera has it',`You sent ${gbp(S.send.amt)}. It arrived as ${S.send.gets==='USDT'?'USDT':S.send.gets.toLowerCase()}.`)}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.do)A[d.do]();else if(d.coin){coin=d.coin;go('coin')}else if(d.go)go(d.go);
+ else if(d.set){const v=d.v,n=d.set;if(n==='coin'||n==='to')S.out[n]=v;else if(n==='limit'){if(+v<S.limit||+v===S.limit){S.limit=+v;S.nextLimit=0}else S.nextLimit=+v}else S.send[n]=n==='amt'?+v:v;draw();$(`#view [data-set="${n}"][data-v="${v}"]`)?.focus({preventScroll:true})}});
+document.addEventListener('input',e=>{if(e.target.id==='amt'){S.out.amt=e.target.value.replace(/[^\d.]/g,'');verdict()}});
+addEventListener('hashchange',()=>draw(1));
+setInterval(()=>{const c=$('#clock');if(c&&S.pay)c.textContent=left()},1000);
+const start=d=>{if(d&&d.coins)S={...S,...d};draw()};
+const h=window.claude?.hot;h?.snapshot?.(()=>S);h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+</body>
+</html>
